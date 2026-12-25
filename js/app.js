@@ -3,17 +3,19 @@
 'use strict';
 const BOX = window.BOX, items = BOX.items, byId = new Map(items.map((it, i) => [it.id, Object.assign(it, { i })]));
 const $ = id => document.getElementById(id);
-// Plain on purpose. A shorter version, called with only a tag name, is the likely cause of an empty timeline and
-// missing transcriptions in Safari on an iPhone (2026-12-25). Always pass props, even if it is null.
-function el(tag, props) {
-  const e = document.createElement(tag);
-  if (props) for (const k of Object.keys(props)) e[k] = props[k];
-  for (let n = 2; n < arguments.length; n++) {
-    const kid = arguments[n];
-    if (kid || kid === 0) e.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  }
+// Everything is added to the page through these, with appendChild. Do not use append(), prepend(),
+// replaceChildren() or innerHTML: in Safari 27 on an iPhone (2026-12-25) the timeline, the transcriptions and the
+// search results stayed empty, and making append() refuse plain text gives exactly that.
+function add(e, kids) {
+  for (const kid of kids) if (kid || kid === 0) e.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return e;
 }
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k of Object.keys(props)) e[k] = props[k];
+  return add(e, kids);
+}
+const fill = (e, kids) => { while (e.firstChild) e.removeChild(e.firstChild); return add(e, kids); };
 // Runs one part of the page. If it fails, the rest still works, and adding ?check to the address shows why.
 const faults = [];
 function fault(name, err) { faults.push(name + ': ' + (err && err.message || err) + (err && err.stack ? '\n' + String(err.stack).slice(0, 400) : '')); if (report) report(); }
@@ -59,9 +61,9 @@ const stage = $('stage'), layer = $('cards');
 const spots = {};
 const cards = new Map(items.map(it => {
   const b = el('button', { className: 'card', tabIndex: -1 });
-  b.append(el('img', { alt: '', draggable: false }));
+  b.appendChild(el('img', { alt: '', draggable: false }));
   b.dataset.id = it.id; b.classList.toggle('cut', !!face(it).cut);
-  layer.append(b);
+  layer.appendChild(b);
   return [it.id, b];
 }));
 
@@ -264,7 +266,7 @@ function drawFan(fresh) {
   const w = Math.min(420, (W - 32 - (cols - 1) * 28) / cols), per = Math.ceil(list.length / cols);
   const step = clamp((H - w * .7 - 70) / Math.max(1, per - 1), 46 + w * (fanAll ? .44 : .2), 46 + w * .56);
   wrap.style.width = cols * w + (cols - 1) * 28 + 'px';
-  wrap.replaceChildren(); let bottom = 0;
+  fill(wrap, []); let bottom = 0;
   list.forEach((it, n) => {
     const col = Math.floor(n / per), row = n % per, f = face(it), h = w * Math.min(.72, f.h / f.w) + 46;
     const x = col * (w + 28), y = 16 + row * step;
@@ -278,7 +280,7 @@ function drawFan(fresh) {
     c.style.cssText = `width:${w}px;height:${h}px;z-index:${row + 1};transform:translate(${x}px,${y}px) rotate(${rnd(it.i, 7) * .7}deg)`;
     open.onclick = () => { const r = open.getBoundingClientRect(); returnTo = fanAll ? $('fanScroll').scrollTop : null; closeFan(); go(it.id, { x: r.left + w / 2, y: r.top + 46 + (h - 46) / 2, w, r: 0 }); };
     back.onclick = () => { bringBack(it.id); pile.length ? drawFan() : closeFan(); $('fanClose').focus({ preventScroll: true }); };
-    wrap.append(c); bottom = Math.max(bottom, y + h);
+    wrap.appendChild(c); bottom = Math.max(bottom, y + h);
     if (fresh && !fanAll && !calm.matches) {
       const o = wrap.getBoundingClientRect(), P = spots.pile;
       c.animate([{ transform: `translate(${P.x - o.left - w / 2}px,${P.y - o.top - h / 2}px) rotate(${rnd(it.i, 6) * 8}deg) scale(${P.w / w})` }, { transform: c.style.transform }],
@@ -293,7 +295,7 @@ $('fanAll').onclick = () => { closeFan(); refill(); };
 $('fanScroll').onclick = e => { if (e.target.id === 'fanScroll' || e.target.id === 'fanCards') closeFan(); };
 
 /* ---------- The list ---------- */
-// The icons are drawn in index.html and copied from there. Avoid innerHTML: blocking it gives the empty box that Safari showed on 2026-12-25 (likely cause, not proven).
+// The icons are drawn in index.html and copied from there.
 const icon = type => $('icons')?.content.querySelector(`[data-icon="${type}"]`)?.cloneNode(true) || '';
 const rows = new Map();
 function buildList() {
@@ -310,9 +312,9 @@ function buildList() {
   const a = $('about');
   if (!BOX.about?.length) a.hidden = true;
   else {
-    a.append(el('h3', { textContent: BOX.fullName }));
-    if (BOX.aboutPhoto) a.append(el('img', { src: BOX.aboutPhoto, alt: BOX.fullName }));
-    a.append(...BOX.about.map(t => el('p', { textContent: t })));
+    a.appendChild(el('h3', { textContent: BOX.fullName }));
+    if (BOX.aboutPhoto) a.appendChild(el('img', { src: BOX.aboutPhoto, alt: BOX.fullName }));
+    add(a, BOX.about.map(t => el('p', { textContent: t })));
   }
 }
 function listState() {
@@ -344,37 +346,78 @@ const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\
 const plain = t => (t || '').normalize('NFC').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
 let shelf = null;
 const spotWord = (f, w, k = 0) => { for (;;) { const at = f.indexOf(w, k); if (at < 1 || !/[a-z0-9]/.test(f[at - 1]) || !/[a-z0-9]/.test(w[0])) return at; k = at + 1; } }; // "arm" finds arm and army, not warm
-function look() {
-  shelf ||= items.map(it => ({ it, bits: [...it.pages.map(p => plain(p.text)), plain(it.envelopeText), plain(it.insideText)], about: [niceDate(it), it.subject, under(it), kind(it)].join(' ') }));
-  const words = fold($('findBox').value).split(/\s+/).filter(Boolean);
-  $('found').replaceChildren(); $('findCount').textContent = '';
-  if (!words.length) return;
-  const hits = shelf.filter(s => { const all = fold(s.about + ' ' + s.bits.join(' ')); return words.every(w => spotWord(all, w) >= 0); });
-  $('findCount').textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'item' : 'items'}` : 'Nothing found. Try fewer or shorter words.';
-  $('found').append(...hits.map(({ it, bits }) => {
-    // the part of the letter that holds the most of the words, and a line of it around the first one
-    const score = bits.map(t => words.filter(w => spotWord(fold(t), w) >= 0).length), n = score.indexOf(Math.max(...score)), t = bits[n], sub = el('small', null);
-    if (score[n]) {
-      const f = fold(t), same = f.length === t.length, at = Math.min(...words.map(w => spotWord(f, w)).filter(k => k >= 0));
-      let a = Math.max(0, at - 40), z = Math.min(t.length, at + 90);
-      if (a) a = t.indexOf(' ', a) + 1; if (a > at) a = at;
-      if (z < t.length) z = Math.max(t.lastIndexOf(' ', z), at + 1);
-      sub.append(a ? '\u2026' : '', ...(same ? marked(t.slice(a, z), words) : [t.slice(a, z)]), z < t.length ? '\u2026' : '');
-    } else sub.textContent = under(it);
-    const b = el('button', null, el('b', { textContent: niceDate(it) }), ' ' + it.subject, sub);
-    b.onclick = async () => { closeFind(); returnTo = null; await go(it.id); if (cur === it && score[n] && n && n < it.pages.length) show(n); };
-    return b;
-  }));
-  $('found').scrollTop = 0;
-}
-function marked(t, words) {
-  const f = fold(t), out = []; let k = 0;
-  while (k < t.length) {
+// Each page with writing on it, and where setItem() puts it among the views.
+const writing = it => [...it.pages.map((p, n) => ({ view: n, name: it.pageNames?.[n] || (it.pages.length > 1 ? `Page ${n + 1}` : ''), text: plain(p.text) })),
+  it.front && { view: it.pages.length, name: 'Envelope', text: plain(it.envelopeText) },
+  it.inside && { view: it.pages.length + !!it.front + !!it.back, name: 'Inside', text: plain(it.insideText) }].filter(b => b && b.text);
+// Every place in a text where one of the words is, in order: [position, length]
+function places(t, words) {
+  const f = fold(t), out = [];
+  if (f.length !== t.length) return out; // positions would not match: show the text unmarked
+  for (let k = 0; k < t.length;) {
     const next = words.map(w => [spotWord(f, w, k), w.length]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || b[1] - a[1])[0];
     if (!next) break;
-    out.push(t.slice(k, next[0]), el('mark', { textContent: t.slice(next[0], next[0] + next[1]) })); k = next[0] + next[1];
+    out.push(next); k = next[0] + next[1];
   }
-  return [...out, t.slice(k)];
+  return out;
+}
+function marked(t, words, cls = '') {
+  const out = []; let k = 0;
+  for (const [at, len] of places(t, words)) { out.push(t.slice(k, at), el('mark', { className: cls, textContent: t.slice(at, at + len) })); k = at + len; }
+  out.push(t.slice(k)); return out;
+}
+// The sentences that hold the words. When several words are typed, only the sentences with the most of them.
+const SHORT = /\b(?:[A-Z]|Mr|Mrs|Ms|Dr|St|Lt|Lieut|Capt|Col|Gen|Maj|Sgt|Pvt|Jr|Sr|No|Ave|Jan|Feb|Aug|Sept|Oct|Nov|Dec)$/;
+function lines(texts, words) {
+  const out = [];
+  for (const { view, name, text } of texts) {
+    const spots = places(text, words), ends = [];
+    for (const m of text.matchAll(/[.!?]["')\]]*\s+(?=["'(]?[A-Z0-9])/g)) if (!SHORT.test(text.slice(0, m.index))) ends.push(m.index + m[0].length);
+    ends.push(text.length);
+    let from = 0;
+    for (const to of ends) {
+      const here = spots.filter(p => p[0] >= from && p[0] < to);
+      if (here.length) {
+        const [first, len] = here[0], s = fold(text.slice(from, to));
+        let a = from, z = to; // long sentences are cut around the word
+        if (first - from > 110) { a = text.indexOf(' ', first - 90) + 1; if (!a || a > first) a = first; }
+        if (to - first > 170) z = Math.max(text.lastIndexOf(' ', first + 150), first + len);
+        out.push({ view, name, at: spots.indexOf(here[0]), score: words.filter(w => spotWord(s, w) >= 0).length, text: (a > from ? '\u2026' : '') + text.slice(a, z).trim() + (z < to ? '\u2026' : '') });
+      }
+      from = to;
+    }
+  }
+  const best = Math.max(0, ...out.map(l => l.score));
+  return out.filter(l => l.score === best);
+}
+const SHOWN = 5; // sentences listed for one letter before "Show more"
+const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function look() {
+  shelf ||= items.map(it => ({ it, texts: writing(it), about: [niceDate(it), it.subject, under(it), kind(it)].join(' ') }));
+  const words = fold($('findBox').value).split(/\s+/).filter(Boolean), box = fill($('found'), []);
+  $('findCount').textContent = '';
+  if (!words.length) return;
+  const hits = shelf.filter(s => { const all = fold(s.about + ' ' + s.texts.map(b => b.text).join(' ')); return words.every(w => spotWord(all, w) >= 0); });
+  let total = 0;
+  for (const { it, texts } of hits) {
+    const found = lines(texts, words); total += found.length;
+    const pick = l => { closeFind(); returnTo = null; go(it.id, null, l ? { words, view: l.view, at: l.at } : null); };
+    const row = l => {
+      const b = el('button', { className: 'line' }, l.name && el('span', { className: 'where', textContent: l.name }), ...marked(l.text, words));
+      b.onclick = () => pick(l); return b;
+    };
+    const head = el('button', { className: 'head' }, el('b', null, ...marked(niceDate(it), words)), ' ', ...marked(it.subject, words), !found.length && el('small', null, ...marked(under(it), words)));
+    head.onclick = () => pick(found[0]);
+    const group = add(el('section', null), [head, ...found.slice(0, SHOWN).map(row)]);
+    if (found.length > SHOWN) {
+      const more = el('button', { className: 'more', textContent: `Show ${found.length - SHOWN} more in this letter` });
+      more.onclick = () => { const rest = found.slice(SHOWN).map(row); rest.forEach(b => group.insertBefore(b, more)); group.removeChild(more); rest[0].focus({ preventScroll: true }); };
+      group.appendChild(more);
+    }
+    box.appendChild(group);
+  }
+  $('findCount').textContent = !hits.length ? 'Nothing found. Try fewer or shorter words.' : many(hits.length, 'item') + (total ? `, ${many(total, 'matching sentence')}` : '');
+  box.scrollTop = 0;
 }
 const findRoom = () => $('find').style.setProperty('--vh', (window.visualViewport?.height || innerHeight) + 'px'); // stay above the phone's keyboard
 function openFind() {
@@ -391,6 +434,7 @@ $('findBox').oninput = look;
 window.visualViewport?.addEventListener('resize', findRoom);
 
 /* ---------- Reading ---------- */
+let seek = null; // after a search: { words, view, at }, the words, the page and which of the marked words was picked
 let cur = null, views = [], view = 0, Z = { s: 1, x: 0, y: 0, fit: 1, w: 0, h: 0 }, busy = 0;
 const sheet = $('sheet'), simg = $('sheetImg');
 const small = () => innerWidth < 700;
@@ -405,10 +449,10 @@ function setItem(it) {
   $('rDate').textContent = niceDate(it);
   $('rSubject').textContent = it.subject;
   const why = it.location?.why;
-  $('rPlace').replaceChildren(under(it), ...(why ? [el('span', { textContent: 'How do we know?' })] : []));
+  fill($('rPlace'), [under(it), why && el('span', { textContent: 'How do we know?' })]);
   $('rPlace').disabled = !why; $('rPlace').setAttribute('aria-expanded', 'false');
   $('rWhy').textContent = why || ''; $('rWhy').hidden = true;
-  $('pages').replaceChildren(...views.map((v, n) => {
+  fill($('pages'), views.map((v, n) => {
     const b = el('button', null, el('img', { src: v.small, alt: '' }), el('span', { textContent: v.name }));
     b.onclick = () => show(n); return b;
   }));
@@ -530,27 +574,35 @@ sheet.addEventListener('touchcancel', () => { touch = null; });
 
 // The typed words. Written as text, never as HTML, so nothing in a transcription can break the page.
 function typed() {
-  const box = $('typed'), v = views[view], btn = $('rType');
-  btn.setAttribute('aria-pressed', String(typedOn));
-  btn.textContent = typedOn ? 'Hide transcription' : 'Show transcription';
-  box.hidden = !typedOn; if (!typedOn) return;
+  const box = $('typed'), v = views[view], btn = $('rType'), on = typedOn || !!seek;
+  const text = t => seek ? marked(t, seek.words, 'hit') : [t];
+  btn.setAttribute('aria-pressed', String(on));
+  btn.textContent = on ? 'Hide transcription' : 'Show transcription';
+  box.hidden = !on; if (!on) return;
   const kids = [el('h3', { textContent: v.name })], seen = new Set();
   if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
   else for (const para of v.text.split(/\n\s*\n/)) {
     const p = el('p', null);
     for (const bit of para.split(/(\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
-      if (bit.startsWith('[[')) { seen.add('q'); p.append(el('mark', { textContent: bit.slice(2, -2) })); }
-      else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.append(el('i', { textContent: bit })); }
-      else p.append(bit);
+      if (bit.startsWith('[[')) { seen.add('q'); p.appendChild(el('mark', null, ...text(bit.slice(2, -2)))); }
+      else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.appendChild(el('i', { textContent: bit })); }
+      else add(p, text(bit));
     }
     kids.push(p);
   }
   const key = [seen.has('q') && 'A highlighted word with a question mark is our best guess.', seen.has('[illegible]') && '[illegible] marks a word we could not read.', seen.has('[censored]') && '[censored] marks words that were cut out or blacked out.'].filter(Boolean);
   if (key.length) kids.push(el('p', { className: 'key', textContent: key.join(' ') }));
-  box.replaceChildren(...kids);
+  fill(box, kids);
+}
+// After a search: bring the word that was picked into view.
+function toHit() {
+  const hits = $('typed').querySelectorAll('.hit'), h = seek && hits[Math.min(seek.at, hits.length - 1)];
+  if (!h) return;
+  hits.forEach(x => x.classList.toggle('now', x === h));
+  h.scrollIntoView({ block: 'center' });
 }
 $('rType').onclick = () => {
-  typedOn = !typedOn; save(); const z = { ...Z }; typed();
+  typedOn = !(typedOn || seek); seek = null; save(); const z = { ...Z }; typed();
   if (!small()) fit(); else if (z.s > 1.01) paint();
   if (typedOn && small()) requestAnimationFrame(() => $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }));
 };
@@ -570,16 +622,17 @@ function setHash(id) {
 }
 addEventListener('hashchange', () => { const h = hash(); if (h !== shownHash) go(h); });
 
-async function go(id, from) {
+async function go(id, from, found = null) {
   const it = id && byId.get(id), turn = ++busy;
   skipAll();
   if (!it) { if (cur) closeReader(); return; }
-  if (cur === it) return;
-  tried(0);
+  const seekIt = () => { if (seek) { show(seek.view, true); toHit(); } };
+  if (cur === it) { if (found) { seek = found; seekIt(); } return; }
+  tried(0); seek = found;
   if (cur) { // reading straight through: no envelope in between
     if (!pile.includes(cur.id)) pile.push(cur.id);
     $('reader').style.opacity = ''; $('opener').hidden = true; cards.forEach(c => { c.style.opacity = ''; });
-    setHash(id); setItem(it); redraw(); $('rMain').scrollTop = 0;
+    setHash(id); setItem(it); redraw(); $('rMain').scrollTop = 0; seekIt();
     if (!calm.matches) simg.animate([{ opacity: 0, translate: '0 24px' }, {}], { duration: 260, easing: 'ease-out' });
     return;
   }
@@ -595,11 +648,12 @@ async function go(id, from) {
   if (!calm.matches) await unwrap(it, from, again ? 1.5 : 1, () => turn !== busy);
   c.style.opacity = '';
   if (turn !== busy) return; // something else was picked meanwhile
-  $('opener').hidden = true; $('opener').replaceChildren();
+  $('opener').hidden = true; fill($('opener'), []);
   $('reader').style.opacity = '';
-  $('rClose').focus({ preventScroll: true });
+  $('rClose').focus({ preventScroll: true }); seekIt();
 }
 function closeReader() {
+  seek = null;
   const it = cur, r = simg.getBoundingClientRect(); cur = null;
   const top = inBox()[0]; if (!pile.includes(it.id)) pile.push(it.id);
   save(); setHash(null);
@@ -625,9 +679,9 @@ $('opener').addEventListener('click', skipAll); // click, so the same tap cannot
 
 async function unwrap(it, from, fast, stale) {
   const O = $('opener'), page = views[0], end = simg.getBoundingClientRect();
-  O.replaceChildren(); O.hidden = false; skipped = false; running = [];
+  fill(O, []); O.hidden = false; skipped = false; running = [];
   const pics = [page.small, it.front?.small, it.back?.small, it.empty?.small].filter(Boolean).map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); });
-  const node = (cls, css, ...kids) => { const n = el('div', { className: cls }, ...kids); Object.assign(n.style, css); O.append(n); return n; };
+  const node = (cls, css, ...kids) => { const n = el('div', { className: cls }, ...kids); Object.assign(n.style, css); O.appendChild(n); return n; };
   const pic = src => el('img', { src, alt: '', draggable: false });
   const play = (n, frames, ms, o = {}) => {
     const a = n.animate(frames, { duration: ms / fast, easing: 'cubic-bezier(.4,.1,.25,1)', fill: 'both', ...o, delay: (o.delay || 0) / fast });
@@ -648,7 +702,7 @@ async function unwrap(it, from, fast, stale) {
     Object.assign(p.style, across ? { left: at, right: 'auto', top: 0, width: size, height: '100%' } : { top: at, height: size }, { zIndex: k === base ? 1 : it.foldOut ? 0 : k + 2, transformOrigin: across ? `${hinge} 50%` : `50% ${hinge}` });
     Object.assign(i.style, across ? { left: -cuts[k] * span + 'px', top: 0, width: span + 'px', height: end.height + 'px' } : { top: -cuts[k] * span + 'px', height: span + 'px' });
     rev.style.backgroundColor = page.tone; rev.style.opacity = 0;
-    p.append(i, rev); letter.append(p); return { p, rev, k };
+    add(p, [i, rev]); letter.appendChild(p); return { p, rev, k };
   });
   const ox = end.left + end.width * (across ? mid : .5), oy = end.top + end.height * (across ? .5 : mid);
   const turn = across ? a => `rotateY(${-a}deg)` : a => `rotateX(${a}deg)`;
@@ -772,7 +826,7 @@ addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const k = e.key;
   if (!$('opener').hidden) { if (k !== 'Tab' && k !== 'Shift') { e.preventDefault(); skipAll(); } return; }
-  if (!$('find').hidden) { if (k === 'Escape') closeFind(); else if (k === 'Enter' && document.activeElement === $('findBox')) { e.preventDefault(); $('found').firstChild ? $('found').firstChild.focus() : 0; } return; }
+  if (!$('find').hidden) { if (k === 'Escape') closeFind(); else if (k === 'Enter' && document.activeElement === $('findBox')) { e.preventDefault(); $('found').querySelector('button')?.focus(); } return; }
   if (!$('menu').hidden) { if (k === 'Escape') closeMenu(); return; }
   if (!$('fan').hidden) { if (k === 'Escape') closeFan(); return; }
   if (k === 'Escape' && !$('guide').hidden) { tipTo(TIPS); return; }
@@ -822,7 +876,8 @@ new ResizeObserver(relayout).observe(stage);
 // Adding ?check to the address lists the browser and anything that went wrong, for fixing problems from a screenshot.
 if (/[?&]check\b/.test(location.search)) {
   const box = el('pre', { id: 'check' });
-  report = () => { box.textContent = [navigator.userAgent, `${innerWidth}x${innerHeight}, ${items.length} letters, ${rows.size} in the timeline`, ...(faults.length ? faults : ['No problems found so far'])].join('\n\n'); };
+  report = () => { box.textContent = [navigator.userAgent, `${innerWidth}x${innerHeight}, ${items.length} letters, ${rows.size} in the timeline`, ...(faults.length ? faults : ['No problems found so far']), '(Tap this box to hide it)'].join('\n\n'); };
+  box.onclick = () => { box.hidden = true; };
   document.body.appendChild(box); report(); addEventListener('click', () => setTimeout(report, 50));
 }
 })();

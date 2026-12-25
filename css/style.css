@@ -125,6 +125,8 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #typed h3{font:600 15px/1.4 var(--sans);color:var(--soft);margin:0 0 14px}
 #typed p{font:18px/1.72 var(--serif);max-width:34em;margin:0 0 1em;white-space:pre-line;overflow-wrap:break-word}
 #typed mark{background:#fbe6a8;color:inherit;padding:0 .15em;border-radius:3px}
+#typed .hit{background:#ffd23f;padding:0}
+#typed .hit.now{background:#ff9f1c;box-shadow:0 0 0 3px #ff9f1c}
 #typed i{color:var(--soft)}
 #typed .key{font:14px/1.55 var(--sans);color:var(--soft);border-top:1px solid var(--line);padding-top:14px;margin-top:26px}
 #typed .turnOn{min-height:46px;padding:0 18px;border-radius:23px;background:var(--navy);color:#fff;font:600 16px var(--sans)}
@@ -216,11 +218,15 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #findCount{padding:8px 20px;font-size:15px;color:var(--soft)}
 #findCount:empty{display:none}
 #found{overflow:auto;overscroll-behavior:contain;padding-bottom:var(--b)}
-#found button{display:block;width:100%;padding:11px 20px;text-align:left;border-top:1px solid var(--line);line-height:1.4}
+#found section{border-top:1px solid var(--line);padding:4px 0 8px}
+#found button{display:block;width:100%;min-height:44px;padding:9px 20px;text-align:left;line-height:1.4}
+#found .line{padding-left:32px;font:16px/1.5 var(--serif)}
+#found .where{display:block;font:600 13px/1.4 var(--sans);color:var(--soft)}
+#found .more{padding-left:32px;color:#1f4fa3;text-decoration:underline;text-underline-offset:3px}
 #found button:hover{background:#eae8e0}
 #found b{font-weight:650}
 #found small{display:block;margin-top:2px;font-size:15px;color:var(--soft)}
-#found mark{background:#fbe6a8;color:var(--ink);border-radius:2px}
+#found mark{background:#ffd23f;color:var(--ink);border-radius:2px}
 #found :focus-visible{outline-offset:-3px;outline-color:var(--navy)}
 @media(max-width:480px){#top{gap:4px;right:calc(var(--r) + 10px)}#top h1{font-size:17px}#top>div{padding-top:3px}#helpBtn{padding:0 14px 0 10px;gap:5px}}
 @media(max-width:359px){#helpBtn svg{display:none}#helpBtn{padding:0 13px}#top h1{font-size:15px}}
