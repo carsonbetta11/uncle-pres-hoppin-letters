@@ -163,7 +163,8 @@ function guide() {
   const m = $('menuBtn').getBoundingClientRect();
   const [text, more, at] = [
     [`${tapWord()} the letter once to open it.`, '', rim],
-    ['Drag the letter to the pile to see the next one.', 'Drag a letter from the pile to put it back in the box.', both],
+    fine.matches ? ['Drag the letter to the pile, or press the right arrow key, to see the next one.', 'Drag a letter back to the box, or press the left arrow key, to return it.', both]
+      : ['Drag the letter to the pile to see the next one.', 'Drag a letter from the pile to put it back in the box.', both],
     [`${tapWord()} the pile to see every letter in it.`, pile.length ? '' : 'It is empty now. Letters go there after you read or move them.', heap],
     [`${tapWord()} the menu for the timeline, a list of every letter by date.`, `${tapWord()} Help to see these tips again.`, { x: m.x, y: m.y, w: m.width, h: m.height }],
   ][tip];
@@ -275,22 +276,16 @@ $('fanAll').onclick = () => { closeFan(); refill(); };
 $('fanScroll').onclick = e => { if (e.target.id === 'fanScroll' || e.target.id === 'fanCards') closeFan(); };
 
 /* ---------- The list ---------- */
-const ICON = {
-  letter: '<svg viewBox="0 0 24 24" role="img" aria-label="Letter"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
-  photo: '<svg viewBox="0 0 24 24" role="img" aria-label="Photograph"><rect x="4.5" y="3.5" width="15" height="17" rx="1"/><circle cx="12" cy="10" r="2.600"/><path d="M7 17.500c.6-3 2.500-4.300 5-4.300s4.400 1.300 5 4.300"/></svg>',
-  card: '<svg viewBox="0 0 24 24" role="img" aria-label="Card"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
-  envelope: '<svg viewBox="0 0 24 24" role="img" aria-label="Envelope"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
-  clipping: '<svg viewBox="0 0 24 24" role="img" aria-label="Newspaper clipping"><path d="M5 3.5h14v17l-3-1.500-3 1.500-3-1.500-3 1.500-2-1z"/><path d="M8 7h8M8 10.500h3M8 14h3M14 10.500h2v3.500h-2z"/></svg>',
-  telegram: '<svg viewBox="0 0 24 24" role="img" aria-label="Telegram"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M6 9.200h7M6 12.200h12M6 15.200h9"/></svg>'
-};
+// The icons are drawn in index.html and copied from there. Setting innerHTML instead stopped the whole page in Safari on GitHub Pages.
+const icon = type => $('icons')?.content.querySelector(`[data-icon="${type}"]`)?.cloneNode(true) || '';
 const rows = new Map();
 function buildList() {
   let year;
   for (const it of items) {
     const y = it.date.slice(0, 4);
     if (y !== year) { $('list').append(el('h3', { textContent: y })); year = y; }
-    const sub = el('small'), icon = el('span', { innerHTML: ICON[it.type] });
-    const b = el('button', {}, el('span', { className: 'd', textContent: shortDate(it) }), el('span', {}, it.subject || kind(it), sub), icon);
+    const sub = el('small');
+    const b = el('button', {}, el('span', { className: 'd', textContent: shortDate(it) }), el('span', {}, it.subject || kind(it), sub), el('span', {}, icon(it.type)));
     b.onclick = () => { closeMenu(); go(it.id); };
     $('list').append(b); rows.set(it.id, [b, sub]);
   }
@@ -544,7 +539,7 @@ $('rType').onclick = () => {
 $('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); };
 $('rClose').onclick = () => go(null);
 const step = d => { const it = items[cur.i + d]; if (it) go(it.id); };
-$('rPrev').ariaLabel = 'Earlier letter'; $('rNext').ariaLabel = 'Later letter';
+$('rPrev').ariaLabel = 'Previous letter'; $('rNext').ariaLabel = 'Next letter';
 $('rPrev').onclick = () => step(-1);
 $('rNext').onclick = () => step(1);
 
@@ -771,7 +766,7 @@ addEventListener('keydown', e => {
     else return;
     e.preventDefault(); return;
   }
-  if (k === 'ArrowRight') setAside(inBox()[0]?.id);
+  if (k === 'ArrowRight') { tried(1); setAside(inBox()[0]?.id); }
   else if (k === 'ArrowLeft') bringBack(pile.at(-1));
   else if (k === 'Enter' && document.activeElement === document.body && inBox()[0]) go(inBox()[0].id);
   else return;
@@ -790,9 +785,9 @@ document.title = BOX.title;
 $('title').textContent = BOX.title;
 $('box').src = BOX.box.image;
 if (BOX.sampleNote && items.some(it => it.sample)) { $('sampleNote').textContent = BOX.sampleNote; $('sampleNote').hidden = false; }
-buildList();
 document.documentElement.classList.add('still');
-layout(); captions(); listState();
+layout(); captions(); // the box comes first, so that nothing in the timeline can leave it empty
+buildList(); listState();
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('still')));
 document.fonts?.ready.then(() => { layout(); guide(); });
 const first = hash();
