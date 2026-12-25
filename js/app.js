@@ -579,8 +579,8 @@ sheet.addEventListener('touchend', e => {
 sheet.addEventListener('touchcancel', () => { touch = null; });
 
 // The typed words. Written as text, never as HTML, so nothing in a transcription can break the page.
-// A letter of several pages is one long read. Beside the photo, the photo follows along; on a phone, each next page has
-// its photo above its words. Envelopes, and the back of a photograph, stay on their own.
+// A letter of several pages is one long read. Beside the photo, the photo follows along; on a phone, the words
+// run straight on under the photo. Envelopes, and the back of a photograph, stay on their own.
 const flows = () => cur.pages.length > 1 && view < cur.pages.length && !['envelope', 'photo'].includes(cur.type);
 let typedFor = null, typedAt = 0; // the layout the words were set for, and where we last scrolled them to
 function typed() {
@@ -593,10 +593,6 @@ function typed() {
   const all = flows(), list = !all ? [view] : cur.pages.map((_, n) => n).filter(n => !small() || n >= view), seen = new Set();
   const parts = list.map(n => {
     const v = views[n], kids = [];
-    if (small() && n !== view) {
-      const pic = el('img', { src: v.src, alt: '', loading: 'lazy' }); pic.style.aspectRatio = `${v.w} / ${v.h}`;
-      const b = el('button', { className: 'next', ariaLabel: `${v.name}. Open it to zoom in` }, pic); b.onclick = () => show(n); kids.push(b);
-    }
     kids.push(el('h3', { textContent: v.name }));
     if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
     else for (const para of v.text.split(/\n\s*\n/)) {

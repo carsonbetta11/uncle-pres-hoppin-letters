@@ -123,8 +123,6 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #pages [aria-current=true] img{opacity:1;outline:3px solid #fff;outline-offset:1px}
 #typed{width:min(46%,600px);overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);padding:26px clamp(20px,3vw,44px) 40px;margin-right:var(--r);-webkit-user-select:text;user-select:text}
 #typed section+section{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
-#typed .next{display:block;width:calc(100% + 44px);margin:0 -22px 24px;padding:14px 10px;background:#24262a}
-#typed .next img{display:block;width:100%;height:auto}
 #typed h3{font:600 15px/1.4 var(--sans);color:var(--soft);margin:0 0 14px}
 #typed p{font:18px/1.72 var(--serif);max-width:34em;margin:0 0 1em;white-space:pre-line;overflow-wrap:break-word}
 #typed mark{background:#fbe6a8;color:inherit;padding:0 .15em;border-radius:3px}
@@ -152,7 +150,6 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
   #rLeft{padding-inline:10px}
   #typed{width:auto;margin:0;overflow:visible;min-height:50%;padding:24px 22px 40px}
   #typed p{font-size:19px}
-  #typed section+section{padding-top:0;border:0}
   #rBar #rType{padding:0 14px;min-width:178px}
   #rBar{gap:6px;padding-inline:calc(var(--l) + 6px) calc(var(--r) + 6px)}
   #rBar #rPrev,#rBar #rNext{gap:2px;padding:0 4px;font-size:15px}
