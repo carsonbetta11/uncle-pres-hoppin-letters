@@ -49,9 +49,9 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   pile = [...new Set(s.pile || [])].filter(id => byId.has(id));
   opened = new Set((s.opened || []).filter(id => byId.has(id)));
-  tip = s.step ?? (s.tip > 3 ? 10 : 0); // "tip" is from the first, shorter guide
+  tip = s.guide === 'done' || s.step > 9 || s.tip > 3 ? 11 : s.guide || 0; // "step" and "tip" are from earlier guides
 } catch { /* private browsing: start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], step: tip })); } catch { /* fine */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], guide: tip > 10 ? 'done' : tip })); } catch { /* fine */ } };
 const inBox = () => items.filter(it => !pile.includes(it.id));
 
 /* ---------- The table ---------- */
@@ -177,9 +177,11 @@ function refill() { pile = []; save(); redraw(); }
 
 /* ---------- The guide: shown on the first visit, and by the Help button ----------
    One tip at a time. Doing what it says is the only way to the next one, apart from Skip, which ends the guide. */
-const DRAG = 0, OPEN = 1, PHOTOS = 2, SCROLL = 3, NEXT = 4, CLOSE = 5, PILE = 6, RETURN = 7, MENU = 8, ALL = 9, TIPS = 10;
+const DRAG = 0, OPEN = 1, BACK = 2, FRONT = 3, SCROLL = 4, NEXT = 5, CLOSE = 6, PILE = 7, RETURN = 8, MENU = 9, ALL = 10, TIPS = 11;
 const tapWord = () => fine.matches ? 'Click' : 'Tap';
 const roll = () => $('rMain').scrollHeight - $('rMain').clientHeight; // how far an open letter can scroll on a phone
+// The photo to turn to in the guide: the back of the envelope, or else the last one. 0 when there is only one.
+const otherSide = () => { const n = views.findIndex(v => v.name === 'Back'); return n > 0 ? n : views.length - 1; };
 // The tip to show here and now, or -1. "tip" is how far they have got. It moves past a step that can't be done, such as
 // viewing an empty pile. Someone who has wandered off gets the step that leads back.
 function tipNow() {
@@ -188,9 +190,10 @@ function tipNow() {
   if (!$('fan').hidden) return tip === RETURN && !fanAll ? RETURN : -1;
   if (cur) {
     if (!$('opener').hidden) return -1; // still coming out of its envelope
-    if (tip === OPEN) tip = PHOTOS;
-    if (tip === PHOTOS && views.length < 2) tip = SCROLL;
-    if (tip === SCROLL && (!small() || roll() < 40)) tip = NEXT;
+    if (tip === OPEN) tip = BACK;
+    if (tip === BACK && view === otherSide()) tip = FRONT;
+    if (tip === FRONT && view === 0) tip = SCROLL;
+    if (tip === SCROLL && !small()) tip = NEXT;
     if (tip === NEXT && $('rNext').disabled) tip = CLOSE;
     return tip === DRAG ? CLOSE : tip <= CLOSE ? tip : -1;
   }
@@ -206,22 +209,26 @@ function guide() {
   const { wide, rim, pile: P } = spots, W = innerWidth, H = innerHeight, M = 12;
   const inside = now !== DRAG && now !== OPEN && now !== PILE && now !== MENU; // over an open letter, the pile or the menu
   G.classList.toggle('inside', inside);
-  if (aimed !== now + (cur?.id || '')) { // new here
-    aimed = now + (cur?.id || '');
-    if (now === PHOTOS && small()) { // bring the small photos into view if the bottom bar cuts them off
+  const side = now === BACK ? otherSide() : 0, photo = (now === BACK || now === FRONT) && $('pages').childNodes[side];
+  const here = [now, cur?.id, view].join();
+  if (aimed !== here) { // new here
+    aimed = here;
+    if (photo) photo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (photo && small()) { // bring the small photos into view if the bottom bar cuts them off
       const cutOff = $('pages').getBoundingClientRect().bottom + 10 - $('rMain').getBoundingClientRect().bottom;
       if (cutOff > 0) $('rMain').scrollBy({ top: cutOff, behavior: calm.matches ? 'auto' : 'smooth' });
     }
     rolledFrom = $('rMain').scrollTop;
   }
-  const spot = id => { const b = $(id).getBoundingClientRect(), sliding = now === ALL ? $('menu').getBoundingClientRect().x : 0; return { x: b.x - sliding, y: b.y, w: b.width, h: b.height }; };
+  const spot = id => { const b = (id.nodeType ? id : $(id)).getBoundingClientRect(), sliding = now === ALL ? $('menu').getBoundingClientRect().x : 0; return { x: b.x - sliding, y: b.y, w: b.width, h: b.height }; };
   const heap = { x: P.x - P.w * .55, y: P.y - P.h * .58, w: P.w * 1.1, h: P.h * 1.16 };
   const both = { x: Math.min(rim.x, heap.x), y: Math.min(rim.y, heap.y) }; both.w = Math.max(rim.x + rim.w, heap.x + heap.w) - both.x; both.h = Math.max(rim.y + rim.h, heap.y + heap.h) - both.y;
   const [text, more, at] = {
     [DRAG]: () => [`Drag the letter ${wide ? 'over' : 'down'} to the pile.`, (fine.matches ? 'Or press the right arrow key. ' : '') + 'The next letter is underneath.', both],
     [OPEN]: () => [`${tap} the letter once to open it.`, '', rim],
-    [PHOTOS]: () => [`${tap} ${$('pages').querySelector('img').offsetWidth ? 'a small photo' : 'one of these'} to see it up close.`, cur.front ? 'They show the letter, and the front and back of its envelope.' : 'They show each page or side.', spot('pages')],
-    [SCROLL]: () => ['Scroll down to read the transcription.', 'Or tap Show Transcription.', spot('rType')],
+    [BACK]: () => [`${tap} "${views[side].name}" to see ${views[side].name === 'Back' ? 'the back of the envelope' : 'the other side'}.`, '', spot(photo)],
+    [FRONT]: () => [`Now ${tap.toLowerCase()} "${views[0].name}" to go back to the ${views[0].name === 'Letter' ? 'letter' : 'start'}.`, '', spot(photo)],
+    [SCROLL]: () => [...roll() - rolledFrom > 40 ? ['Scroll down to read the transcription.', 'Or tap Show Transcription.'] : ['Tap Show Transcription to read the words.', ''], spot('rType')],
     [NEXT]: () => [`${tap} Next to read the next letter.`, 'Previous takes you back one.', spot('rNext')],
     [CLOSE]: () => [`${tap} the red X to close the letter.`, '', spot('rClose')],
     [PILE]: () => [`${tap} the pile to see every letter in it.`, '', heap],
@@ -231,7 +238,7 @@ function guide() {
   }[now]();
   $('tipText').textContent = text; $('tipMore').textContent = more;
   const less = small() ? 0 : 1; // no scrolling step where the words are beside the photo
-  $('tipCount').textContent = `${now + 1 - (now > SCROLL ? less : 0)} of ${TIPS - less}`;
+  $('tipCount').textContent = now !== tip ? '' : `${now + 1 - (now > SCROLL ? less : 0)} of ${TIPS - less}`;
   if (now === DRAG) { const c = cards.get(inBox()[0].id); c.style.setProperty('--nx', wide ? '60px' : '0px'); c.style.setProperty('--ny', wide ? '0px' : '46px'); c.classList.add('nudge'); }
   // the bright area, kept on screen
   const x0 = Math.max(4, at.x - 6), y0 = Math.max(4, at.y - 6), x1 = Math.min(W - 4, at.x + at.w + 6), y1 = Math.min(H - 4, at.y + at.h + 6);
@@ -520,7 +527,7 @@ function show(n, still) {
   photo(n, still); typed(); typedTo(view);
   if (!still && small()) $('rMain').scrollTop = 0;
 }
-const turnTo = n => { if (n !== view) tried(PHOTOS); show(n); guide(); };
+const turnTo = n => { show(n); guide(); save(); };
 function fit() {
   if (!cur) return;
   const v = views[view];
@@ -679,10 +686,10 @@ $('rType').onclick = () => {
 let rolling;
 $('rMain').addEventListener('scroll', () => {
   if ($('guide').hidden || !cur) return;
-  if (tip === PHOTOS) requestAnimationFrame(guide);
+  if (tip === BACK || tip === FRONT) requestAnimationFrame(guide);
   if (tip !== SCROLL) return;
   clearTimeout(rolling);
-  rolling = setTimeout(() => { if (cur && tip === SCROLL && $('rMain').scrollTop - rolledFrom >= Math.min(120, roll() - rolledFrom - 2)) { tried(SCROLL); guide(); } }, 350);
+  rolling = setTimeout(() => { if (cur && tip === SCROLL && $('rMain').scrollTop - rolledFrom >= Math.max(8, Math.min(120, roll() - rolledFrom - 2))) { tried(SCROLL); guide(); } }, 350);
 }, { passive: true });
 $('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); guide(); };
 $('rClose').onclick = () => go(null);
