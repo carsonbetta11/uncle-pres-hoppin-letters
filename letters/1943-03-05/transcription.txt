@@ -5,8 +5,9 @@ c/o Fleet Postoffice
 San Francisco, Calif.
 
 Postmark: U.S. Navy 465, Mar 8, 1943
-Air Mail
-Stamp: Passed by Naval Censor, [illegible]
+Stamp: Via Air Mail
+Handwritten: Air Mail
+Stamp: Passed by Naval Censor, initialed [[CJC]]
 
 Mr. and Mrs. Howard S. Hall
 151 Irving Ave

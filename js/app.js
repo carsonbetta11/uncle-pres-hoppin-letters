@@ -398,6 +398,7 @@ const spotWord = (f, w, k = 0) => { for (;;) { const at = f.indexOf(w, k); if (a
 // Each page with writing on it, and where setItem() puts it among the views.
 const writing = it => [...it.pages.map((p, n) => ({ view: n, name: it.pageNames?.[n] || (it.pages.length > 1 ? `Page ${n + 1}` : ''), text: plain(p.text) })),
   it.front && { view: it.pages.length, name: 'Envelope', text: plain(it.envelopeText) },
+  it.back && { view: it.pages.length + !!it.front, name: 'Back', text: plain(it.backText) },
   it.inside && { view: it.pages.length + !!it.front + !!it.back, name: 'Inside', text: plain(it.insideText) }].filter(b => b && b.text);
 // Every place in a text where one of the words is, in order: [position, length]
 function places(t, words) {
@@ -493,7 +494,7 @@ function setItem(it) {
   const pg = it.pages.length;
   views = it.pages.map((p, n) => ({ ...p, name: it.pageNames?.[n] || (pg > 1 ? `Page ${n + 1}` : kind(it).replace('Newspaper c', 'C')), first: !n }));
   if (it.front) views.push({ ...it.front, text: it.envelopeText, name: 'Envelope' });
-  if (it.back) views.push({ ...it.back, text: '', name: 'Back', blank: 'Nothing is written on the back of this envelope, or it has not been typed out yet.' });
+  if (it.back) views.push({ ...it.back, text: it.backText || '', name: 'Back', blank: 'Nothing is written on the back of this envelope.' });
   if (it.inside) views.push({ ...it.inside, text: it.insideText || '', name: 'Inside', blank: 'This is the inside of the envelope. There is no writing on it.' });
   $('rDate').textContent = niceDate(it);
   $('rSubject').textContent = it.subject;
@@ -637,7 +638,7 @@ function typed() {
   const parts = list.map(n => {
     const v = views[n], kids = [];
     kids.push(el('h3', { textContent: v.name }));
-    if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
+    if (!v.text) kids.push(el('p', { textContent: v.blank || 'Nothing is written here.' }));
     else for (const para of v.text.split(/\n\s*\n/)) {
       const p = el('p', null);
       for (const bit of para.split(/(\{\{.+?\}\}|\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
@@ -650,7 +651,7 @@ function typed() {
     }
     const part = add(el('section', null), kids); part.dataset.view = n; return part;
   });
-  const key = [seen.has('q') && 'A highlighted word with a question mark is our best guess.', seen.has('[illegible]') && '[illegible] marks a word we could not read.', seen.has('[censored]') && '[censored] marks words that were cut out or blacked out.'].filter(Boolean);
+  const key = [seen.has('q') && 'A highlighted word is our best guess.', seen.has('[illegible]') && '[illegible] marks a word we could not read.', seen.has('[censored]') && '[censored] marks words that were cut out or blacked out.'].filter(Boolean);
   if (key.length) parts.push(el('p', { className: 'key', textContent: key.join(' ') }));
   fill(box, parts);
 }

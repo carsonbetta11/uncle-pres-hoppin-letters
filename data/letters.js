@@ -48,7 +48,7 @@ window.BOX = {
      "h": 1075,
      "tone": "#eadabf",
      "cut": true,
-     "text": "Henry P. Hoppin 2d Lieut.\nU.S. Marine Corps Reserve\n\nFree.\n\nPostmark: U.S. Navy, Sep 13, 1942\nStamp: Passed by Naval Censor, [[PC]]\n\nMr. H. H. Preston\n58 Bayard Lane\nPrinceton, N. J."
+     "text": "Henry P. Hoppin 2d Lieut.\nU.S. Marine Corps Reserve\n\nFree.\n\nPostmark: U.S. Navy, Sep 13, 1942\nStamp: Passed by Naval Censor, initialed [[PC]]\n\nMr. H. H. Preston\n58 Bayard Lane\nPrinceton, N. J."
     },
     {
      "src": "letters/1942-09-13/page-2.webp",
@@ -64,7 +64,8 @@ window.BOX = {
     "Front",
     "Back"
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1942-12-27",
@@ -108,7 +109,8 @@ window.BOX = {
     "tone": "#ecdec3",
     "cut": true
    },
-   "envelopeText": "Lt. H. P. Hoppin\nUSMC Unit #830\nc/o Post Master\nSan Fransisco, Calif.\n\nPostmark: U.S. Army Postal Service, A.P.O., Dec 29, 1942\nStamp: Passed by Naval Censor, [[W. L. C.]]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A."
+   "envelopeText": "Lt. H. P. Hoppin\nUSMC Unit #830\nc/o Post Master\nSan Fransisco, Calif.\n\nPostmark: U.S. Army Postal Service, A.P.O., Dec 29, 1942\nStamp: Passed by Naval Censor, initialed [[W. L. C.]]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-01-clipping",
@@ -136,7 +138,8 @@ window.BOX = {
      "text": "Marines Invent New Guadalcanal Game\n\nUnited States Marines are becoming experts at playing a new pastime inaugurated at Guadalcanal.\n\nOperating amphibian tractors, tanks, trucks and jeeps, Leathernecks ram their vehicles against coconut trees in which Japanese snipers are perched. The resulting impact usually hurls the tree's occupant earthward in the manner of an arrow springing from a bow.\n\nPoints acquired by contestants vary in accordance to the distance Japs are sprung from the trees, according to Capt. Harry L. Torgerson of Lynbrook, N. Y., a paramarine who recently returned to the United States from Guadalcanal.\n\nCapt. Torgerson, a six-footer, is a former New York University athlete and semi-pro football player. He spent his first hours on Guadalcanal dynamiting Japanese out of caves, staying up all night to construct the bombs before making a tour of Japanese hiding places."
     }
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1943-01-12",
@@ -180,7 +183,8 @@ window.BOX = {
     "tone": "#e8dfc9",
     "cut": true
    },
-   "envelopeText": "Lt. H. P. Hoppin\nUSMC Unit #830\nc/o Postmaster\nSan Francisco, Calif.\n\nPostmark: U.S. Army Postal Service, A.P.O., Jan [[14]], 1943\nStamp: Passed by Naval Censor, [illegible]\n\nMrs. Howard S. Hall\n151 Irving Ave.\nSouth Orange, N.J."
+   "envelopeText": "Lt. H. P. Hoppin\nUSMC Unit #830\nc/o Postmaster\nSan Francisco, Calif.\n\nPostmark: U.S. Army Postal Service, A.P.O., Jan [[14]], 1943\nPostage stamp: United States of America, Air Mail, 6 cents\nStamp: Passed by Naval Censor, initialed [illegible]\n\nMrs. Howard S. Hall\n151 Irving Ave.\nSouth Orange, N.J.",
+   "backText": ""
   },
   {
    "id": "1943-01-20",
@@ -208,7 +212,8 @@ window.BOX = {
      "text": "Small Talk of the Town\n\nJersey Reunion on Guadalcanal for Lts. Henry E. Arnsdorf and Preston Hoppin\n\nHere's a nice one for the fancy-meeting-you-here department. 1st Lt. Bud (Henry E.) Arnsdorf, ex-Millburn, is on Guadalcanal with the U. S. Marines. Bud is in charge of issuing rations and two privates came to his jungle \"office\" awhile back and asked if he would issue them dinners. Seems they had been on some mission or other and missed their outfits' regular chow.\n\nBud told them he would have to have an okay from their platoon commander before signing the order. The men went away and brought the commander back with them.\n\nWho did he turn out to be but Lt. Preston Hoppin of South Orange, a pal of Bud's who had worked with him at the Prudential. He and Bud hadn't met since they joined the marines and neither had any idea the other was on Guadalcanal. Bud is the son of Mrs. Paul M. Farmer, now of West Orange and Preston of the John J. Hoppins of South Orange.\n\nOther Meetings\n\nBud's letters also tell of meetings with such former Millburn High School pals as Eddie Roff and Capt. Waite Warden but don't specify where (dat old debbil censorship!) Younger brother Tiny (Donald), also in the marines, adds his own bit of small-world-after-all data. He was walking near San Diego recently and was given a lift by a sergeant of marines who turned out to have been in Bud's outfit on Guadalcanal before being invalided home.\n\nPreston's letters home also mention the meeting with Bud Arnsdorf and add their splitting of a chocolate candy bar was the reunion's crowning glory. One of those bars we buy for a nickel must be worth its weight in platinum on Guadalcanal. Preston says he's still sound in limb and moderately so in wind after months of heat, Japs and jungle, but that the dream of his life right now is to see two feet of snow."
     }
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1943-02-02",
@@ -264,7 +269,8 @@ window.BOX = {
    },
    "size": 0.5,
    "insideText": "The card can be seen inside: \"Announcing the arrival of\"",
-   "envelopeText": "Nothing is written on the envelope."
+   "envelopeText": "Nothing is written on the front of this envelope.",
+   "backText": ""
   },
   {
    "id": "1943-03-02",
@@ -304,7 +310,8 @@ window.BOX = {
    "foldOut": true,
    "foldBase": 0,
    "fullSheet": true,
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1943-03-05",
@@ -350,7 +357,8 @@ window.BOX = {
     "tone": "#e7deca",
     "cut": true
    },
-   "envelopeText": "1st Lt. Henry P. Hoppin\nCompany M, 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy 465, Mar 8, 1943\nAir Mail\nStamp: Passed by Naval Censor, [illegible]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A."
+   "envelopeText": "1st Lt. Henry P. Hoppin\nCompany M, 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy 465, Mar 8, 1943\nStamp: Via Air Mail\nHandwritten: Air Mail\nStamp: Passed by Naval Censor, initialed [[CJC]]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-03-22",
@@ -394,7 +402,8 @@ window.BOX = {
     "tone": "#e9dac4",
     "cut": true
    },
-   "envelopeText": "After five days return to\n1st Lieut. H. P. Hoppin\nCompany M, 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif\n\nPostmark: U.S. Navy, [illegible]\nStamp: Via Air Mail\nStamp: Passed by Naval Censor, [[CJC]]\n\nDr. Thomas J. Preston\nThe Yacht Club Inn (crossed out)\nDunedin, Florida (crossed out)\nU.S.A. (crossed out)\nPrinceton\nNew Jersey (in another hand)\n\nBack: Dunedin, Fla., Apr 8, 1943, 4 PM"
+   "envelopeText": "After five days return to\n1st Lieut. H. P. Hoppin\nCompany M, 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif\n\nPostmark: U.S. Navy, [[Mar 23, 1943]], 465\nBeside the postmark: Marines (the rest is torn away)\nPrinted: Via Air Mail\nStamp: Via Air Mail\nStamp: Passed by Naval Censor, initialed [[CJC]]\n\nDr. Thomas J. Preston\nThe Yacht Club Inn (crossed out)\nDunedin, Florida (crossed out)\nU.S.A. (crossed out)\nPrinceton\nNew Jersey (in another hand)",
+   "backText": "Postmark: Dunedin, Fla., Apr 8, 1943, 4 PM"
   },
   {
    "id": "1943-04-24",
@@ -438,7 +447,8 @@ window.BOX = {
     "tone": "#eddec2",
     "cut": true
    },
-   "envelopeText": "1st Lieut. H. P. Hoppin\nM Co. 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Apr 27, 1943, 465\nStamp: Passed by Naval Censor, [[CJC]]\n\nMr. Lindley H. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A."
+   "envelopeText": "1st Lieut. H. P. Hoppin\nM Co. 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Apr 27, 1943, 465\nStamp: Passed by Naval Censor, initialed [[CJC]]\n\nMr. Lindley H. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-04-24-betty",
@@ -482,7 +492,8 @@ window.BOX = {
     "tone": "#efdec3",
     "cut": true
    },
-   "envelopeText": "1st Lt. H. P. Hoppin\nCo. M 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Apr 27, 1943, 465\nStamp: Passed by Naval Censor, [[CJC]]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave.\nSouth Orange, New Jersey\nU.S.A."
+   "envelopeText": "1st Lt. H. P. Hoppin\nCo. M 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Apr 27, 1943, 465\nPrinted postage: U.S. Postage, Via Air Mail, 6¢\nStamp: Passed by Naval Censor, initialed [[CJC]]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave.\nSouth Orange, New Jersey\nU.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-04-30",
@@ -554,7 +565,8 @@ window.BOX = {
     "tone": "#e9d6bc",
     "cut": true
    },
-   "envelopeText": "WAR & NAVY DEPARTMENTS\nV-MAIL SERVICE\nOFFICIAL BUSINESS\n\nPENALTY FOR PRIVATE USE TO AVOID\nPAYMENT OF POSTAGE, $300\n\nPostmark: New York, N.Y.\nMay 18, 11:30 PM, 1943\nGrand Central Annex"
+   "envelopeText": "WAR & NAVY DEPARTMENTS\nV-MAIL SERVICE\nOFFICIAL BUSINESS\n\nPENALTY FOR PRIVATE USE TO AVOID\nPAYMENT OF POSTAGE, $300\n\nPostmark: New York, N.Y.\nMay 18, 11:30 PM, 1943\nGrand Central Annex\n\nIn the window:\nMrs. Howard S. Hall\n151 Irving Ave\nSouth Orange\nNew Jersey, U.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-07-03",
@@ -582,7 +594,8 @@ window.BOX = {
      "text": "V-Mail\n\nTo: Mr. Howard S. Hall\n151 Irving Ave.\nSouth Orange, New Jersey\nU.S.A.\n\nFrom: 1st Lt. H. P. Hoppin\nM Co. 3rd Bn 8th Marines\nc/o F.P.O. San Francisco\nJuly 3, 1943\n\nStamp: Passed by Naval Censor, [[PSH]]\n\nDear Howie,\n\nI received your letter of June 18 a couple of days ago and thought I would answer it while I had the chance. Thanks an awful lot for getting the bars for me as I realize they are not easy to get ahold of. Also thanks for seeing to it that my car is well fixed for the months to come. I appreciate very much the favors that both Betty and yourself have shown me over the past few months and only wish I could thank you in person. By the way the cigarette lighter still works fine and I have been able to increase my flint and fluid supply out here so I am all set.\n\nIt is getting very cold here now though we have had no snow. There is ice in the mud puddles every morning and of course the days are very short. I am in pretty good shape now though I had been having trouble with a bad cough which I have pretty well shaken off. I hope the family was not worried about me when the news about Rendova and Bougainville came out as we haven't moved.\n\nI hope that by the time you receive this the children have all recovered from the measles and have been able to get to New Hampshire. It will do them good to be in the country though I'm afraid Betty won't have as good a time as usual since gas rationing will keep both Mother and her tied down more than usual. Take care of yourself and don't let the heat get you down. Thanks again for everything.\n\nAs ever\nPres."
     }
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1943-09-27",
@@ -626,7 +639,8 @@ window.BOX = {
     "tone": "#eadec6",
     "cut": true
    },
-   "envelopeText": "1st Lt. H. P. Hoppin\nM Co 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Oct 1, 1943\nStamp: Passed by Naval Censor, [[BSH]]\n\nAir Mail\n\nMr and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nUSA"
+   "envelopeText": "1st Lt. H. P. Hoppin\nM Co 3rd Bn 8th Marines\nc/o Fleet Postoffice\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Oct 1, 1943\nPostage stamp: United States of America, Air Mail, 6 cents\nStamp: Passed by Naval Censor, initialed [[BSH]]\nHandwritten: Air Mail\n\nMr and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nUSA",
+   "backText": ""
   },
   {
    "id": "1943-10-21",
@@ -697,7 +711,8 @@ window.BOX = {
     "tone": "#ecceab",
     "cut": true
    },
-   "envelopeText": "WAR & NAVY DEPARTMENTS\nV-MAIL SERVICE\nOFFICIAL BUSINESS\n\nPENALTY FOR PRIVATE USE TO AVOID\nPAYMENT OF POSTAGE, $300\n\nPostmark: New York, N.Y.\nDec 10, 12 M, 1943"
+   "envelopeText": "WAR & NAVY DEPARTMENTS\nV-MAIL SERVICE\nOFFICIAL BUSINESS\n\nPENALTY FOR PRIVATE USE TO AVOID\nPAYMENT OF POSTAGE, $300\n\nPostmark: New York, N.Y.\nDec 10, 12 M, 1943\n\nIn the window:\nMr and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange\nNew Jersey U.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-12-03",
@@ -741,7 +756,8 @@ window.BOX = {
     "tone": "#eaddc6",
     "cut": true
    },
-   "envelopeText": "1st Lt. Henry P. Hoppin\nM Co 8th Marines\nSecond Marine Division\nc/o F.P.O. San Francisco.\n\nPostmark: U.S. Navy, Dec 5, 1943\nStamp: Passed by Naval Censor, [illegible]\n\nMr and Mrs H. S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A."
+   "envelopeText": "1st Lt. Henry P. Hoppin\nM Co 8th Marines\nSecond Marine Division\nc/o F.P.O. San Francisco.\n\nPostmark: U.S. Navy, Dec 5, 1943\nPrinted postage: U.S. Postage, Via Air Mail, 6¢\nStamp: Passed by Naval Censor, initialed [[HB]]\n\nMr and Mrs H. S. Hall\n151 Irving Ave\nSouth Orange, New Jersey\nU.S.A.",
+   "backText": ""
   },
   {
    "id": "1943-12-23",
@@ -816,7 +832,9 @@ window.BOX = {
     "Page 2",
     "To Lindley"
    ],
-   "envelopeText": "Capt. H. P. Hoppin\nM Co. 8th Marines\n2nd Marine Division\nc/o F.P.O. San Francisco\n\nPostmark: Navy (the rest is torn away)\nVia Air Mail\nStamp: Passed by Naval Censor, [illegible]\n\nMr Lindley H. Hall\n151 Irving Ave\nSouth Orange, New Jersey."
+   "insideText": "Nothing is written inside. The envelope is lined with a pattern of small airplanes.",
+   "envelopeText": "Capt. H. P. Hoppin\nM Co. 8th Marines\n2nd Marine Division\nc/o F.P.O. San Francisco\n\nPostmark: Navy (the rest is torn away)\nPostage stamp: United States of America, Air Mail, 6 cents\nPrinted: Via Air Mail\nStamp: Passed by Naval Censor, initialed [[A.S.]]\n\nMr Lindley H. Hall\n151 Irving Ave\nSouth Orange, New Jersey.",
+   "backText": ""
   },
   {
    "id": "1944-01-clipping",
@@ -844,7 +862,8 @@ window.BOX = {
      "text": "Wounded\n\nFirst Lt. H. Preston Hoppin of the Marine Corps, son of Mr. and Mrs. John J. Hoppin of 151 Irving avenue, South Orange was wounded during the action at Tarawa in the Pacific and is slated to receive the Purple Heart, according to a letter received from him by his parents.\n\nLt. Hoppin, 26, was employed in the claims and disability department of Prudential Life Insurance Co. when he enlisted in the Marines in February, 1941. He has been in the South Pacific 16 months and is a veteran of Guadalcanal. In the letter telling of his wound, Lt. Hoppin said he had been struck in the leg by shrapnel.\n\nHe has three sisters, Mrs. E. W. Carr of West Orange, Mrs. H. S. Hall of South Orange and Mrs. E. B. Freeman 3d of Newport News, Va.\n\nPhoto caption: Lt. Hoppin"
     }
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1944-01-09",
@@ -888,7 +907,8 @@ window.BOX = {
     "tone": "#e8dcc6",
     "cut": true
    },
-   "envelopeText": "Capt. H. P. Hoppin\nM Co 8th Marines\n2nd Marine Division\nF.P.O. San Francisco.\n\nPostmark: U.S. Navy, Jan 20, 1944\nAir Mail\nStamp: Passed by Naval Censor, [illegible]\n\nMr and Mrs. Howard S. Hall\n151 Irving Ave.\nSouth Orange, New Jersey\n\nOn the back: [[W.R.L.]]"
+   "envelopeText": "Capt. H. P. Hoppin\nM Co 8th Marines\n2nd Marine Division\nF.P.O. San Francisco.\n\nPostmark: U.S. Navy, Jan 20, 1944\nHandwritten: Air Mail\nStamp: Passed by Naval Censor, initialed [illegible]\n\nMr and Mrs. Howard S. Hall\n151 Irving Ave.\nSouth Orange, New Jersey",
+   "backText": "On the flap, initials: [[W.P.L.]]\nNear the top corner, smudged ink: [illegible]"
   },
   {
    "id": "1944-02-03",
@@ -932,7 +952,8 @@ window.BOX = {
     "tone": "#e0d5bf",
     "cut": true
    },
-   "envelopeText": "Capt. Henry P. Hoppin\nHq Co 3rd Bn 8th Marines\n2nd Marine Division\nc/o F.P.O. San Francisco\n\nPostmark: U.S. Navy, Feb 4, 1944\nVia Air Mail\nStamp: Passed by Naval Censor, [illegible]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Avenue\nSouth Orange, New Jersey"
+   "envelopeText": "Capt. Henry P. Hoppin\nHq Co 3rd Bn 8th Marines\n2nd Marine Division\nc/o F.P.O. San Francisco\n\nPostmark: U.S. Navy, Feb 4, 1944\nPostage stamp: United States of America, Air Mail, 6 cents\nPrinted: Via Air Mail\nStamp: Passed by Naval Censor, initialed [illegible]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Avenue\nSouth Orange, New Jersey",
+   "backText": ""
   },
   {
    "id": "1944-02-21",
@@ -978,7 +999,8 @@ window.BOX = {
     "tone": "#ecdec6",
     "cut": true
    },
-   "envelopeText": "Capt. H. P. Hoppin\nH & S Co 8th Marines\n2nd Marine Div.\nc/o F.P.O. San Francisco\n\nPostmark: U.S. Navy, Feb 23, 1944\nStamp: Passed by Naval Censor, [[M S]]\n\nMr and Mrs H. S. Hall\n151 Irving Ave\nSouth Orange, New Jersey"
+   "envelopeText": "Capt. H. P. Hoppin\nH & S Co 8th Marines\n2nd Marine Div.\nc/o F.P.O. San Francisco\n\nPostmark: U.S. Navy, Feb 23, 1944\nPostage stamp: United States of America, Air Mail, 6 cents\nStamp: Passed by Naval Censor, initialed [[M S]]\n\nMr and Mrs H. S. Hall\n151 Irving Ave\nSouth Orange, New Jersey",
+   "backText": "On the flap, initials: [[HPH]]"
   },
   {
    "id": "1944-02-24",
@@ -1022,7 +1044,8 @@ window.BOX = {
     "tone": "#e9dec9",
     "cut": true
    },
-   "envelopeText": "Capt. H. P. Hoppin\nH & S Co 8th Marines\n2nd Mar Div c/o F.P.O.\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Feb 25, 1944\nStamp: Passed by Naval Censor, [illegible]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey"
+   "envelopeText": "Capt. H. P. Hoppin\nH & S Co 8th Marines\n2nd Mar Div c/o F.P.O.\nSan Francisco, Calif.\n\nPostmark: U.S. Navy, Feb 25, 1944\nPrinted postage: U.S. Postage, Via Air Mail, 6¢\nStamp: Passed by Naval Censor, initialed [[W.J.S.]]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey",
+   "backText": "On the flap, initials: [[HPH]]"
   },
   {
    "id": "1944-03-13",
@@ -1066,7 +1089,8 @@ window.BOX = {
     "tone": "#ecd8c0",
     "cut": true
    },
-   "envelopeText": "Capt. H P Hoppin\nH & S Co 8th Marines\n2nd Mar Div c/o F.P.O.\nSan Francisco\n\nPostmark: U.S. Navy, Mar 22, 1944\nStamp: Passed by Naval Censor, [[M S]]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey"
+   "envelopeText": "Capt. H P Hoppin\nH & S Co 8th Marines\n2nd Mar Div c/o F.P.O.\nSan Francisco\n\nPostmark: U.S. Navy, Mar 22, 1944\nPrinted postage: U.S. Postage, Via Air Mail, 6¢\nStamp: Passed by Naval Censor, initialed [[M S]]\n\nMr and Mrs Howard S. Hall\n151 Irving Ave\nSouth Orange, New Jersey",
+   "backText": "On the flap, initials: [[HPH]]"
   },
   {
    "id": "1944-03-late",
@@ -1110,7 +1134,8 @@ window.BOX = {
     "tone": "#ecddc2",
     "cut": true
    },
-   "envelopeText": "Capt. Henry P. Hoppin\nH & S Co 8th Marines\nSecond Marine Div.\nc/o F.P.O. San Francisco.\n\nPostmark: U.S. Navy, Mar 31, 1944\nStamp: Passed by Naval Censor, [[M S]]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange\nNew Jersey"
+   "envelopeText": "Capt. Henry P. Hoppin\nH & S Co 8th Marines\nSecond Marine Div.\nc/o F.P.O. San Francisco.\n\nPostmark: U.S. Navy, Mar 31, 1944\nPrinted postage: U.S. Postage, Via Air Mail, 6¢\nStamp: Passed by Naval Censor, initialed [[M S]]\n\nMr. and Mrs. Howard S. Hall\n151 Irving Ave\nSouth Orange\nNew Jersey",
+   "backText": ""
   },
   {
    "id": "1944-09-04",
@@ -1141,7 +1166,8 @@ window.BOX = {
    "foldOut": true,
    "foldBase": 0,
    "fullSheet": true,
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1944-11-06",
@@ -1169,7 +1195,8 @@ window.BOX = {
      "text": "Handwritten: So. Orange Record, November 6, 1944\n\nCapt. Henry Hoppin Back From Saipan\n\nAfter 26 months in the South Pacific and seeing action on Guadalcanal, Tarawa and Saipan, Captain Henry Preston Hoppin, 26, of 151 Irving avenue, South Orange, is back home again on leave.\n\nThe Marine captain commanded an infantry company which distinguished itself in combat against the Japs. He was wounded by shrapnel the second day on the beach at Tarawa, and was awarded the Purple Heart at Camp Tarawa in Hawaii.\n\nHis outfit went into Guadalcanal on November 4, 1942, and into Tarawa and Saipan on D-Day on each of those campaigns.\n\nWhen not in combat, he was stationed in the American Samoa, New Zealand and Hawaii.\n\nCaptain Hoppin was graduated from Choate School, Wallingford, Mass., in 1935, and from Harvard in 1939. He came into the Marine Corps as a candidate for officer training in April, 1142.\n\nHe is a son of Mr. and Mrs. John J. Hoppin of Wolfboro, N. H., and is now spending his leave there and in New Jersey.\n\nAside from his first training at Quantico, the captain never had much duty in the States. He went overseas late in August, 1942, and came back last October 3."
     }
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   },
   {
    "id": "1944-11-10",
@@ -1220,7 +1247,8 @@ window.BOX = {
     "Back",
     "Note"
    ],
-   "envelopeText": ""
+   "envelopeText": "",
+   "backText": ""
   }
  ]
 };
