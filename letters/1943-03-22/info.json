@@ -1,0 +1,12 @@
+{
+  "type": "letter",
+  "date": "1943-03-22",
+  "subject": "Trout fishing on leave",
+  "location": {
+    "place": "Paekakariki, New Zealand",
+    "confidence": "probable",
+    "why": "He writes from a cool country with rainbow trout, after Guadalcanal. His address is M Company, 8th Marines, and the regiment was based near Paekakariki, north of Wellington, from February 1943."
+  },
+  "opens": "top",
+  "folds": 2
+}

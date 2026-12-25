@@ -1,0 +1,31 @@
+{
+  "type": "letter",
+  "date": "1943-04-30",
+  "subject": "A lighter on the way",
+  "location": {
+    "place": "Paekakariki, New Zealand",
+    "confidence": "probable",
+    "why": "He says it is getting cold, \"much like fall weather in New Hampshire\", at the end of April, which is autumn south of the equator. His address is M Company, 8th Marines, and the regiment was based near Paekakariki, north of Wellington, from February 1943."
+  },
+  "opens": "top",
+  "foldAt": [
+    0.338
+  ],
+  "foldAcross": true,
+  "foldBase": 0,
+  "foldOut": true,
+  "window": {
+    "rect": [
+      0.19,
+      0.573,
+      0.529,
+      0.238
+    ],
+    "letter": [
+      0.4531,
+      1.185,
+      1.0854,
+      91.0458
+    ]
+  }
+}

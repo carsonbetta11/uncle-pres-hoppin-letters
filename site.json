@@ -1,0 +1,27 @@
+{
+  "title": "Letters from Uncle Pres Hoppin",
+  "fullName": "Henry Preston Hoppin",
+  "about": [
+    "Uncle Pres went to Choate and Harvard, and worked at Prudential Life Insurance before he joined the Marines. He went overseas in August 1942 and fought on Guadalcanal, Tarawa and Saipan with the 8th Marines. He was wounded at Tarawa and received the Purple Heart. He came home as a captain in October 1944."
+  ],
+  "aboutPhoto": "img/pres.webp",
+  "sampleNote": "",
+  "box": {
+    "image": "img/box.webp",
+    "width": 1600,
+    "height": 1436,
+    "rim": [
+      0.1827,
+      0.3679,
+      0.6346,
+      0.4929
+    ],
+    "opening": [
+      0.2019,
+      0.3893,
+      0.5962,
+      0.45
+    ],
+    "front": 0.06
+  }
+}

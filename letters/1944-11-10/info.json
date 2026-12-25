@@ -1,0 +1,16 @@
+{
+  "type": "photo",
+  "date": "1944-11-10",
+  "subject": "Captain Hoppin's photograph",
+  "location": {
+    "place": "Orange, New Jersey",
+    "confidence": "confirmed",
+    "why": "This is where the note was sent from: it is on the letterhead of the Evening Transcript, 17 North Essex Avenue, Orange. The note does not say where or when the Marine Corps took the photograph. The date is the date of the note."
+  },
+  "folds": 0,
+  "pageNames": [
+    "Photo",
+    "Back",
+    "Note"
+  ]
+}

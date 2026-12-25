@@ -1,0 +1,15 @@
+{
+  "type": "letter",
+  "date": "1943-03-05",
+  "subject": "Congratulations on Betsy's birth",
+  "location": {
+    "place": "Paekakariki, New Zealand",
+    "confidence": "probable",
+    "why": "He says only that he is in \"a swell country\" with rainbow trout and so many deer that they count as vermin. The 8th Marines had reached Wellington, New Zealand, from Guadalcanal on February 16, 1943, and were based near Paekakariki."
+  },
+  "opens": "flap",
+  "flap": {
+    "depth": 0.69
+  },
+  "folds": 2
+}

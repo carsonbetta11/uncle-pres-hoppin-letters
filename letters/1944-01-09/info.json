@@ -1,0 +1,12 @@
+{
+  "type": "letter",
+  "date": "1944-01-09",
+  "subject": "A dull Sunday afternoon",
+  "location": {
+    "place": "Hawaii",
+    "confidence": "probable",
+    "why": "He says only that the weather is fine \"where we now are\" and that the stores are well stocked. The 8th Marines went to Hawaii after Tarawa, and a newspaper story from November 1944 says he received his Purple Heart at Camp Tarawa there."
+  },
+  "opens": "top",
+  "folds": 2
+}

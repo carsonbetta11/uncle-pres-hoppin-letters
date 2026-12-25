@@ -1,0 +1,809 @@
+// The letter box. Everything it shows comes from data/letters.js, which tools/build.py writes.
+(() => {
+'use strict';
+const BOX = window.BOX, items = BOX.items, byId = new Map(items.map((it, i) => [it.id, Object.assign(it, { i })]));
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+
+/* ---------- Words ---------- */
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+const niceDate = it => {
+  const [y, m, d] = it.date.split('-').map(Number);
+  return (it.dateNote ? it.dateNote + ' ' : '') + (d ? `${MONTHS[m - 1]} ${d}, ${y}` : m ? `${MONTHS[m - 1]} ${y}` : `${y}`);
+};
+const shortDate = it => { const [, m, d] = it.date.split('-').map(Number); return m ? MONTHS[m - 1].slice(0, 3) + (d ? ' ' + d : '') : 'No day'; };
+const place = it => {
+  const l = it.location || {};
+  if (!l.place) return 'Location unknown';
+  return l.confidence === 'confirmed' ? l.place : `${l.confidence === 'probable' ? 'Probably' : 'Possibly'} ${l.place.replace(/^(At|Somewhere|Near|In|On|Aboard|A|An|The)\b/, w => w.toLowerCase())}`;
+};
+const kind = it => ({ telegram: 'Telegram', clipping: 'Newspaper clipping', envelope: 'Envelope', card: 'Card', photo: 'Photograph' })[it.type] || 'Letter';
+const under = it => it.type === 'clipping' && !it.location?.place ? kind(it) : place(it);
+
+/* ---------- What each visitor has done, kept in their own browser ---------- */
+const KEY = 'letter-box-1';
+let pile = [], opened = new Set(), tip = 0, typedOn = false;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY)) || {};
+  pile = [...new Set(s.pile || [])].filter(id => byId.has(id));
+  opened = new Set((s.opened || []).filter(id => byId.has(id)));
+  tip = s.tip || 0; typedOn = !!s.typedOn;
+} catch { /* private browsing: start fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], tip, typedOn })); } catch { /* fine */ } };
+const inBox = () => items.filter(it => !pile.includes(it.id));
+
+/* ---------- The table ---------- */
+const face = it => it.front || it.pages[0];
+const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+const stage = $('stage'), layer = $('cards');
+const spots = {};
+const cards = new Map(items.map(it => {
+  const b = el('button', { className: 'card', tabIndex: -1 });
+  b.append(el('img', { alt: '', draggable: false }));
+  b.dataset.id = it.id; b.classList.toggle('cut', !!face(it).cut);
+  layer.append(b);
+  return [it.id, b];
+}));
+
+function layout() {
+  const cs = getComputedStyle($('top')), top = parseFloat(cs.top) || 8;
+  const W = stage.clientWidth, H = stage.clientHeight, b = BOX.box;
+  const wide = W > H * 1.05 && W >= 640, low = H < 520;
+  const head = top + $('top').offsetHeight + (low ? 0 : 10);
+  const rimAR = (b.rim[2] * b.width) / (b.rim[3] * b.height);
+  const capH = low ? 44 : 78;
+  $('caption').classList.toggle('low', wide && low);
+  let rimW, cx, cy, pcx, pcy, pw, sheet, pileTop = 0;
+  if (wide) {
+    rimW = Math.min(W * .48, 860, (H - (low ? 56 : head) - capH - 24) * rimAR);
+    const front = low ? 0 : rimW * (b.front || 0), rimH = rimW / rimAR, gap = Math.max(W * .05, 24);
+    pw = rimW * .86;
+    const total = rimW + gap + pw * 1.1;
+    cx = (W - total) / 2 + rimW / 2; pcx = cx + rimW / 2 + gap + pw * .55;
+    const y0 = low ? 56 : head;
+    cy = y0 + (H - y0 - capH - front) / 2 + 4; pcy = cy + (low ? 0 : capH * .2);
+    sheet = rimH * (low ? 1 : 1.08);
+    spots.capTop = cy + rimH / 2 + (low ? 6 : 18) + front;
+  } else {
+    // Box on top, pile underneath. On short screens the pile runs off the bottom edge.
+    rimW = Math.min(W * .94, 640, (H - head - capH - 170) * rimAR / (1 + (b.front || 0) * rimAR));
+    const front = rimW * (b.front || 0), rimH = rimW / rimAR; pw = rimW * .84;
+    const spare = Math.max(0, H - head - rimH - front - 16 - capH - pw * .66 - 40);
+    cx = pcx = W / 2; cy = head + rimH / 2 + spare * .15;
+    spots.capTop = cy + rimH / 2 + 16 + front;
+    pileTop = spots.capTop + capH;
+    const room = H - pileTop;
+    pcy = pileTop + Math.max(pw * .33 + 14, room / 2);
+    sheet = Math.max(pw * .66, Math.min(rimH * 1.1, room - 24));
+  }
+  const imgW = rimW / b.rim[2], imgH = imgW * b.height / b.width;
+  const x0 = cx - (b.rim[0] + b.rim[2] / 2) * imgW, y0 = cy - (b.rim[1] + b.rim[3] / 2) * imgH;
+  Object.assign($('box').style, { left: x0 + 'px', top: y0 + 'px', width: imgW + 'px', height: imgH + 'px' });
+  const o = { x: x0 + b.opening[0] * imgW, y: y0 + b.opening[1] * imgH, w: b.opening[2] * imgW, h: b.opening[3] * imgH };
+  Object.assign($('shade').style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px' });
+  Object.assign(spots, { W, H, wide, box: { x: o.x + o.w / 2, y: o.y + o.h / 2, w: o.w * .91, h: o.h * .88 }, pile: { x: pcx, y: pcy, w: pw, h: pw * .66, sheet, top: pileTop }, rim: { x: cx - rimW / 2, y: cy - rimW / rimAR / 2, w: rimW, h: rimW / rimAR } });
+  Object.assign($('pileSpot').style, { left: pcx - pw / 2 + 'px', top: pcy - pw * .28 + 'px', width: pw + 'px', height: pw * .56 + 'px' });
+  Object.assign($('caption').style, { left: wide ? cx - Math.max(rimW / 2, 170) + 'px' : '12px', width: wide ? Math.max(rimW, low ? Math.min(620, W * .72) : 340) + 'px' : W - 24 + 'px', top: spots.capTop + 'px' });
+  for (const it of items) {
+    const f = face(it), s = Math.min(spots.box.w / f.w, spots.box.h / f.h), c = cards.get(it.id);
+    it.cw = f.w * s; it.ch = f.h * s;
+    c.style.width = it.cw + 'px'; c.style.height = it.ch + 'px';
+  }
+  place3();
+}
+
+const put = (c, it, x, y, s, r) => { c.style.transform = `translate3d(${x - it.cw / 2}px,${y - it.ch / 2}px,0) rotate(${r}deg) scale(${s})`; Object.assign(it, { x, y, s, r }); };
+const need = (c, it) => { const img = c.firstChild; if (!img.getAttribute('src')) img.src = face(it).small; };
+
+// Where every card lies: in the box, oldest on top, or on the pile, last set aside on top.
+function place3() {
+  const box = inBox(), B = spots.box, P = spots.pile;
+  box.forEach((it, n) => {
+    const c = cards.get(it.id), deep = items.length - box.length + n;
+    c.style.zIndex = 60 - Math.min(n, 50);
+    c.style.visibility = n < 7 ? '' : 'hidden';
+    if (n < 9) need(c, it);
+    put(c, it, B.x + rnd(it.i, 1) * B.w * .017, B.y + rnd(it.i, 2) * B.h * .03, 1 - deep * .0035, n || it.i ? rnd(it.i, 3) * 1.7 : -.6);
+    live(c, it, n === 0, `${kind(it)}, ${niceDate(it)}. ${it.subject}. Open`);
+  });
+  pile.forEach((id, n) => {
+    const it = byId.get(id), c = cards.get(id), fromTop = pile.length - 1 - n, big = it.fullSheet, s = big ? Math.max(1, Math.min(P.w / it.cw, P.sheet / it.ch) * .96) : 1;
+    c.style.zIndex = 100 + n;
+    c.style.visibility = fromTop < 8 ? '' : 'hidden';
+    if (fromTop < 9) need(c, it);
+    put(c, it, P.x + rnd(it.i, 4) * P.w * .05, P.y + rnd(it.i, 5) * P.w * .035 + (!spots.wide ? Math.max(0, it.ch * s / 2 + 10 - (P.y - P.top)) : 0), s, rnd(it.i, 6) * (big ? 3 : 8));
+    live(c, it, fromTop === 0, `Pile of ${pile.length}. View the letters in the pile`);
+  });
+  $('shade').style.zIndex = 70;
+}
+function live(c, it, on, label) {
+  c.classList.toggle('live', on);
+  c.tabIndex = on ? 0 : -1;
+  c.setAttribute('aria-hidden', String(!on));
+  if (on) c.setAttribute('aria-label', label); else c.classList.remove('nudge');
+}
+
+function captions() {
+  const box = inBox(), it = box[0], n = pile.length;
+  $('capDate').textContent = it ? niceDate(it) : 'The box is empty';
+  $('capWhat').textContent = it ? under(it) : `Every letter is on the pile. ${tapWord()} the pile to see them.`;
+  $('pileSpot').style.opacity = n ? 0 : 1;
+}
+const redraw = () => { place3(); captions(); listState(); guide(); };
+
+function fly(c) {
+  c.classList.add('fly'); c.style.zIndex = 250; clearTimeout(c.t);
+  c.t = setTimeout(() => { c.classList.remove('fly'); if (!c.classList.contains('held')) redraw(); }, calm.matches ? 10 : 430);
+}
+function setAside(id) {
+  if (!id || pile.includes(id)) return;
+  pile.push(id); save(); redraw(); fly(cards.get(id));
+}
+function bringBack(id) {
+  if (!pile.includes(id)) return;
+  pile = pile.filter(p => p !== id); save(); redraw(); fly(cards.get(id));
+}
+function refill() { pile = []; save(); redraw(); }
+
+/* ---------- The guide: shown on the first visit, and by the Help button ----------
+   One tip at a time. Whatever a tip points at still works, and trying it moves on to the next tip. */
+const TIPS = 4;
+const tapWord = () => fine.matches ? 'Click' : 'Tap';
+function guide() {
+  if (tip < 2 && !inBox().length) tip = 2;
+  const on = tip < TIPS && !cur && $('fan').hidden && $('menu').hidden && $('find').hidden, G = $('guide');
+  cards.forEach(c => c.classList.remove('nudge'));
+  G.hidden = !on; if (!on) return;
+  const { W, H, wide, rim, pile: P } = spots, M = 12, top = inBox()[0];
+  const heap = { x: P.x - P.w * .55, y: P.y - P.h * .58, w: P.w * 1.1, h: P.h * 1.16 };
+  const both = { x: Math.min(rim.x, heap.x), y: Math.min(rim.y, heap.y) }; both.w = Math.max(rim.x + rim.w, heap.x + heap.w) - both.x; both.h = Math.max(rim.y + rim.h, heap.y + heap.h) - both.y;
+  const m = $('menuBtn').getBoundingClientRect();
+  const [text, more, at] = [
+    [`${tapWord()} the letter once to open it.`, '', rim],
+    ['Drag the letter to the pile to see the next one.', 'Drag a letter from the pile to put it back in the box.', both],
+    [`${tapWord()} the pile to see every letter in it.`, pile.length ? '' : 'It is empty now. Letters go there after you read or move them.', heap],
+    [`${tapWord()} the menu for the timeline, a list of every letter by date.`, `${tapWord()} Help to see these tips again.`, { x: m.x, y: m.y, w: m.width, h: m.height }],
+  ][tip];
+  $('tipText').textContent = text; $('tipMore').textContent = more;
+  $('tipCount').textContent = `${tip + 1} of ${TIPS}`;
+  $('tipNext').textContent = tip === TIPS - 1 ? 'Done' : 'Next'; $('tipSkip').hidden = tip === TIPS - 1;
+  if (tip === 1) { const c = cards.get(top.id); c.style.setProperty('--nx', wide ? '60px' : '0px'); c.style.setProperty('--ny', wide ? '0px' : '46px'); c.classList.add('nudge'); }
+  // the bright area, kept on screen
+  const x0 = Math.max(4, at.x - 6), y0 = Math.max(4, at.y - 6), x1 = Math.min(W - 4, at.x + at.w + 6), y1 = Math.min(H - 4, at.y + at.h + 6);
+  Object.assign($('spot').style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
+  // the words go beside it, on the first side with room
+  const t = $('tip'), w = Math.min(340, W - 2 * M); t.style.width = w + 'px';
+  const h = t.offsetHeight, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, g = 16;
+  const fitX = v => clamp(v, M, W - w - M), fitY = v => clamp(v, M, H - h - M);
+  const sides = [[fitX(mx - w / 2), y1 + g, 'up'], [fitX(mx - w / 2), y0 - g - h, 'down'], [x1 + g, fitY(my - h / 2), 'left'], [x0 - g - w, fitY(my - h / 2), 'right']];
+  let [x, y, dir] = sides.find(([a, b]) => a >= M && b >= M && a + w <= W - M && b + h <= H - M) || [fitX(mx - w / 2), fitY(H), ''];
+  if (tip === 1) { dir = ''; if (!wide) y = fitY(rim.y + rim.h + 8); }
+  Object.assign(t.style, { left: x + 'px', top: y + 'px' });
+  const a = $('tipArrow').style; a.display = dir ? '' : 'none';
+  const across = clamp(mx - x, 24, w - 24) + 'px', down = clamp(my - y, 24, h - 24) + 'px';
+  a.left = dir === 'left' ? '0' : dir === 'right' ? '100%' : across; a.top = dir === 'up' ? '0' : dir === 'down' ? '100%' : down;
+}
+const tipTo = n => { tip = n; save(); guide(); };
+const tried = n => { if (tip === n) { tip = n + 1; save(); } }; // they did what this tip says
+$('tipNext').onclick = () => { tipTo(tip + 1); if (tip >= TIPS) $('helpBtn').focus({ preventScroll: true }); };
+$('tipSkip').onclick = () => { tipTo(TIPS); $('helpBtn').focus({ preventScroll: true }); };
+$('helpBtn').onclick = () => { tipTo(0); $('tipNext').focus({ preventScroll: true }); };
+
+/* ---------- Tapping, swiping and dragging ---------- */
+let drag = null;
+layer.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.card.live'); if (!c || drag || e.button) return;
+  drag = { c, it: byId.get(c.dataset.id), id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: false, trail: [[e.timeStamp, e.clientX, e.clientY]] };
+  c.classList.remove('nudge');
+  try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+});
+layer.addEventListener('pointermove', e => {
+  const d = drag; if (!d || e.pointerId !== d.id) return;
+  d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(d.dx, d.dy) > 9) { d.moved = true; d.c.classList.add('held', 'up'); d.c.style.zIndex = 260; clearTimeout(d.c.t); }
+  if (!d.moved) return;
+  d.trail.push([e.timeStamp, e.clientX, e.clientY]); if (d.trail.length > 6) d.trail.shift();
+  const it = d.it;
+  d.c.style.transform = `translate3d(${it.x + d.dx - it.cw / 2}px,${it.y + d.dy - it.ch / 2}px,0) rotate(${it.r + d.dx * .03}deg) scale(${it.s * 1.03})`;
+});
+function drop(e) {
+  const d = drag; if (!d || e.pointerId !== d.id) return;
+  drag = null; d.c.classList.remove('held', 'up');
+  if (!d.moved) return;
+  d.c.skip = true; setTimeout(() => { d.c.skip = false; }, 60);
+  const [t0, x0, y0] = d.trail[0], dt = Math.max(1, e.timeStamp - t0);
+  const speed = Math.hypot(e.clientX - x0, e.clientY - y0) / dt, dist = Math.hypot(d.dx, d.dy);
+  const away = e.type !== 'pointercancel' && (dist > Math.min(90, spots.box.w * .18) || (speed > .3 && dist > 24));
+  void d.c.offsetWidth; // let the transition start from where the finger left it
+  if (!away) return redraw();
+  tried(1);
+  pile.includes(d.it.id) ? bringBack(d.it.id) : setAside(d.it.id);
+}
+layer.addEventListener('pointerup', drop);
+layer.addEventListener('pointercancel', drop);
+layer.addEventListener('click', e => {
+  const c = e.target.closest('.card.live'); if (!c || c.skip) return;
+  pile.includes(c.dataset.id) ? spread() : go(c.dataset.id);
+});
+
+/* ---------- The pile, spread out ---------- */
+let lastFocus = null, fanAll = false, returnTo = null; // fanAll: every letter, not only the pile
+function spread(all = false) {
+  if (!all && !pile.length) return;
+  if (!all) tried(2);
+  fanAll = all; lastFocus = document.activeElement;
+  $('fanTitle').textContent = all ? 'All letters' : 'The pile'; $('fanAll').hidden = all;
+  $('fan').hidden = false; $('home').inert = true; guide();
+  drawFan(true); $('fanScroll').scrollTop = 0; $('fanClose').focus({ preventScroll: true });
+}
+function drawFan(fresh) {
+  const wrap = $('fanCards'), W = $('fanScroll').clientWidth, H = $('fanScroll').clientHeight;
+  const list = fanAll ? items : pile.map(id => byId.get(id)).sort((a, b) => a.i - b.i);
+  const cols = clamp(Math.floor((W - 16) / 330), 1, Math.max(1, Math.min(4, Math.ceil(list.length / 3))));
+  const w = Math.min(420, (W - 32 - (cols - 1) * 28) / cols), per = Math.ceil(list.length / cols);
+  const step = clamp((H - w * .7 - 70) / Math.max(1, per - 1), 46 + w * (fanAll ? .44 : .2), 46 + w * .56);
+  wrap.style.width = cols * w + (cols - 1) * 28 + 'px';
+  wrap.replaceChildren(); let bottom = 0;
+  list.forEach((it, n) => {
+    const col = Math.floor(n / per), row = n % per, f = face(it), h = w * Math.min(.72, f.h / f.w) + 46;
+    const x = col * (w + 28), y = 16 + row * step;
+    const img = el('img', { alt: '', draggable: false, src: f.small }); img.style.cssText = 'object-fit:cover;object-position:top'; img.classList.toggle('cut', !!f.cut);
+    const tab = el('div', { className: 'tab' }, el('span', {}, el('b', { textContent: `${shortDate(it)}, ${it.date.slice(0, 4)}` }), ` ${it.subject}`));
+    const open = el('button', { className: 'open', ariaLabel: `Open ${kind(it).toLowerCase()}, ${niceDate(it)}, ${it.subject}` }, img);
+    const back = el('button', { className: 'back', textContent: 'Put back', ariaLabel: `Put ${niceDate(it)} back in the box` });
+    tab.firstChild.style.paddingRight = fanAll ? '14px' : '92px';
+    const c = el('div', { className: 'spread' }, open, tab, ...fanAll ? [] : [back]);
+    tab.style.pointerEvents = 'none';
+    c.style.cssText = `width:${w}px;height:${h}px;z-index:${row + 1};transform:translate(${x}px,${y}px) rotate(${rnd(it.i, 7) * .7}deg)`;
+    open.onclick = () => { const r = open.getBoundingClientRect(); returnTo = fanAll ? $('fanScroll').scrollTop : null; closeFan(); go(it.id, { x: r.left + w / 2, y: r.top + 46 + (h - 46) / 2, w, r: 0 }); };
+    back.onclick = () => { bringBack(it.id); pile.length ? drawFan() : closeFan(); $('fanClose').focus({ preventScroll: true }); };
+    wrap.append(c); bottom = Math.max(bottom, y + h);
+    if (fresh && !fanAll && !calm.matches) {
+      const o = wrap.getBoundingClientRect(), P = spots.pile;
+      c.animate([{ transform: `translate(${P.x - o.left - w / 2}px,${P.y - o.top - h / 2}px) rotate(${rnd(it.i, 6) * 8}deg) scale(${P.w / w})` }, { transform: c.style.transform }],
+        { duration: 420, delay: Math.min(n * 18, 260), easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' });
+    }
+  });
+  wrap.style.height = bottom + 24 + 'px';
+}
+function closeFan() { $('fan').hidden = true; $('home').inert = false; (lastFocus?.isConnected && !lastFocus.closest('[hidden]') ? lastFocus : $('menuBtn')).focus?.({ preventScroll: true }); guide(); }
+$('fanClose').onclick = closeFan;
+$('fanAll').onclick = () => { closeFan(); refill(); };
+$('fanScroll').onclick = e => { if (e.target.id === 'fanScroll' || e.target.id === 'fanCards') closeFan(); };
+
+/* ---------- The list ---------- */
+const ICON = {
+  letter: '<svg viewBox="0 0 24 24" role="img" aria-label="Letter"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
+  photo: '<svg viewBox="0 0 24 24" role="img" aria-label="Photograph"><rect x="4.5" y="3.5" width="15" height="17" rx="1"/><circle cx="12" cy="10" r="2.600"/><path d="M7 17.500c.6-3 2.500-4.300 5-4.300s4.400 1.300 5 4.300"/></svg>',
+  card: '<svg viewBox="0 0 24 24" role="img" aria-label="Card"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
+  envelope: '<svg viewBox="0 0 24 24" role="img" aria-label="Envelope"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M3.5 6.5l8.5 7 8.500-7"/></svg>',
+  clipping: '<svg viewBox="0 0 24 24" role="img" aria-label="Newspaper clipping"><path d="M5 3.5h14v17l-3-1.500-3 1.500-3-1.500-3 1.500-2-1z"/><path d="M8 7h8M8 10.500h3M8 14h3M14 10.500h2v3.500h-2z"/></svg>',
+  telegram: '<svg viewBox="0 0 24 24" role="img" aria-label="Telegram"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M6 9.200h7M6 12.200h12M6 15.200h9"/></svg>'
+};
+const rows = new Map();
+function buildList() {
+  let year;
+  for (const it of items) {
+    const y = it.date.slice(0, 4);
+    if (y !== year) { $('list').append(el('h3', { textContent: y })); year = y; }
+    const sub = el('small'), icon = el('span', { innerHTML: ICON[it.type] });
+    const b = el('button', {}, el('span', { className: 'd', textContent: shortDate(it) }), el('span', {}, it.subject || kind(it), sub), icon);
+    b.onclick = () => { closeMenu(); go(it.id); };
+    $('list').append(b); rows.set(it.id, [b, sub]);
+  }
+  const a = $('about');
+  if (!BOX.about?.length) a.hidden = true;
+  else {
+    a.append(el('h3', { textContent: BOX.fullName }));
+    if (BOX.aboutPhoto) a.append(el('img', { src: BOX.aboutPhoto, alt: BOX.fullName }));
+    a.append(...BOX.about.map(t => el('p', { textContent: t })));
+  }
+}
+function listState() {
+  rows.forEach(([b, sub], id) => {
+    const it = byId.get(id), s = [it.location?.place ? place(it) : '', opened.has(id) ? 'Opened' : pile.includes(id) ? 'Set aside' : ''].filter(Boolean);
+    sub.textContent = s.join(' · '); b.setAttribute('aria-current', String(cur?.id === id));
+  });
+}
+let menuFrom = null;
+function openMenu(from) {
+  tried(3); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
+  $('home').inert = $('reader').inert = true; $('menuBtn').setAttribute('aria-expanded', 'true');
+  $('menuClose').focus({ preventScroll: true });
+  if (cur) rows.get(cur.id)[0].scrollIntoView({ block: 'center' });
+}
+function closeMenu() {
+  if ($('menu').hidden) return;
+  $('menu').hidden = $('scrim').hidden = true; $('reader').inert = false; $('home').inert = !!cur;
+  $('menuBtn').setAttribute('aria-expanded', 'false'); menuFrom?.focus({ preventScroll: true }); guide();
+}
+$('menuBtn').onclick = e => openMenu(e.currentTarget);
+$('rMenu').onclick = e => openMenu(e.currentTarget);
+$('viewAll').onclick = () => { closeMenu(); returnTo = null; if (cur) closeReader(); spread(true); };
+$('menuClose').onclick = closeMenu;
+$('scrim').onclick = () => { closeMenu(); closeFind(); };
+
+/* ---------- Search: every word typed must be somewhere in the letter ---------- */
+const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase();
+const plain = t => (t || '').normalize('NFC').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
+let shelf = null;
+const spotWord = (f, w, k = 0) => { for (;;) { const at = f.indexOf(w, k); if (at < 1 || !/[a-z0-9]/.test(f[at - 1]) || !/[a-z0-9]/.test(w[0])) return at; k = at + 1; } }; // "arm" finds arm and army, not warm
+function look() {
+  shelf ||= items.map(it => ({ it, bits: [...it.pages.map(p => plain(p.text)), plain(it.envelopeText), plain(it.insideText)], about: [niceDate(it), it.subject, under(it), kind(it)].join(' ') }));
+  const words = fold($('findBox').value).split(/\s+/).filter(Boolean);
+  $('found').replaceChildren(); $('findCount').textContent = '';
+  if (!words.length) return;
+  const hits = shelf.filter(s => { const all = fold(s.about + ' ' + s.bits.join(' ')); return words.every(w => spotWord(all, w) >= 0); });
+  $('findCount').textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'item' : 'items'}` : 'Nothing found. Try fewer or shorter words.';
+  $('found').append(...hits.map(({ it, bits }) => {
+    // the part of the letter that holds the most of the words, and a line of it around the first one
+    const score = bits.map(t => words.filter(w => spotWord(fold(t), w) >= 0).length), n = score.indexOf(Math.max(...score)), t = bits[n], sub = el('small');
+    if (score[n]) {
+      const f = fold(t), same = f.length === t.length, at = Math.min(...words.map(w => spotWord(f, w)).filter(k => k >= 0));
+      let a = Math.max(0, at - 40), z = Math.min(t.length, at + 90);
+      if (a) a = t.indexOf(' ', a) + 1; if (a > at) a = at;
+      if (z < t.length) z = Math.max(t.lastIndexOf(' ', z), at + 1);
+      sub.append(a ? '\u2026' : '', ...(same ? marked(t.slice(a, z), words) : [t.slice(a, z)]), z < t.length ? '\u2026' : '');
+    } else sub.textContent = under(it);
+    const b = el('button', {}, el('b', { textContent: niceDate(it) }), ' ' + it.subject, sub);
+    b.onclick = async () => { closeFind(); returnTo = null; await go(it.id); if (cur === it && score[n] && n && n < it.pages.length) show(n); };
+    return b;
+  }));
+  $('found').scrollTop = 0;
+}
+function marked(t, words) {
+  const f = fold(t), out = []; let k = 0;
+  while (k < t.length) {
+    const next = words.map(w => [spotWord(f, w, k), w.length]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0] || b[1] - a[1])[0];
+    if (!next) break;
+    out.push(t.slice(k, next[0]), el('mark', { textContent: t.slice(next[0], next[0] + next[1]) })); k = next[0] + next[1];
+  }
+  return [...out, t.slice(k)];
+}
+const findRoom = () => $('find').style.setProperty('--vh', (window.visualViewport?.height || innerHeight) + 'px'); // stay above the phone's keyboard
+function openFind() {
+  $('find').hidden = $('scrim').hidden = false; $('home').inert = true; $('findBtn').setAttribute('aria-expanded', 'true');
+  guide(); findRoom(); $('findBox').focus(); $('findBox').select();
+}
+function closeFind() {
+  if ($('find').hidden) return;
+  $('find').hidden = $('scrim').hidden = true; $('home').inert = !!cur; $('findBtn').setAttribute('aria-expanded', 'false');
+  $('findBtn').focus({ preventScroll: true }); guide();
+}
+$('findBtn').onclick = openFind; $('findClose').onclick = closeFind;
+$('findBox').oninput = look;
+window.visualViewport?.addEventListener('resize', findRoom);
+
+/* ---------- Reading ---------- */
+let cur = null, views = [], view = 0, Z = { s: 1, x: 0, y: 0, fit: 1, w: 0, h: 0 }, busy = 0;
+const sheet = $('sheet'), simg = $('sheetImg');
+const small = () => innerWidth < 700;
+
+function setItem(it) {
+  cur = it;
+  const pg = it.pages.length;
+  views = it.pages.map((p, n) => ({ ...p, name: it.pageNames?.[n] || (pg > 1 ? `Page ${n + 1}` : kind(it).replace('Newspaper c', 'C')), first: !n }));
+  if (it.front) views.push({ ...it.front, text: it.envelopeText, name: 'Envelope' });
+  if (it.back) views.push({ ...it.back, text: '', name: 'Back', blank: 'Nothing is written on the back of this envelope, or it has not been typed out yet.' });
+  if (it.inside) views.push({ ...it.inside, text: it.insideText || '', name: 'Inside', blank: 'This is the inside of the envelope. There is no writing on it.' });
+  $('rDate').textContent = niceDate(it);
+  $('rSubject').textContent = it.subject;
+  const why = it.location?.why;
+  $('rPlace').replaceChildren(under(it), ...(why ? [el('span', { textContent: 'How do we know?' })] : []));
+  $('rPlace').disabled = !why; $('rPlace').setAttribute('aria-expanded', 'false');
+  $('rWhy').textContent = why || ''; $('rWhy').hidden = true;
+  $('pages').replaceChildren(...views.map((v, n) => {
+    const b = el('button', {}, el('img', { src: v.small, alt: '' }), el('span', { textContent: v.name }));
+    b.onclick = () => show(n); return b;
+  }));
+  $('pages').hidden = views.length < 2;
+  $('rPrev').disabled = !it.i; $('rNext').disabled = it.i === items.length - 1;
+  opened.add(it.id); save(); listState();
+  show(0, true);
+}
+function show(n, still) {
+  n = clamp(n, 0, views.length - 1);
+  const dir = n < view ? -1 : 1; view = n;
+  const v = views[n], want = v.src;
+  $('pages').childNodes.forEach((b, k) => b.setAttribute('aria-current', String(k === n)));
+  if (!still) $('pages').childNodes[n].scrollIntoView({ block: 'nearest', inline: 'center' });
+  simg.src = v.small; simg.alt = `${v.name} of the ${kind(cur).toLowerCase()} from ${niceDate(cur)}`;
+  const big = new Image(); big.src = want;
+  big.decode().then(() => { if (cur && views[view].src === want) simg.src = want; }).catch(() => {});
+  simg.classList.remove('turn');
+  if (!still) { void simg.offsetWidth; simg.style.setProperty('--from', dir * 30 + 'px'); simg.classList.add('turn'); }
+  fit(); typed();
+  $('typed').scrollTop = 0; if (!still && small()) $('rMain').scrollTop = 0;
+}
+function fit() {
+  if (!cur) return;
+  const v = views[view];
+  if (small()) {
+    const w = sheet.clientWidth, h = w * v.h / v.w;
+    sheet.style.flex = 'none'; sheet.style.height = h + 'px';
+    Z = { s: 1, x: 0, y: 0, fit: w / v.w, w, h };
+  } else {
+    sheet.style.flex = ''; sheet.style.height = '';
+    const W = sheet.clientWidth, H = sheet.clientHeight;
+    // A phone on its side is too short to show a whole page legibly, so fill the width and let it scroll
+    const k = innerHeight < 520 ? Math.min(W, 620) / v.w : Math.min(W / v.w, H / v.h, 1.2);
+    Z = { s: 1, x: 0, y: 0, fit: k, w: v.w * k, h: v.h * k };
+  }
+  simg.style.width = Z.w + 'px'; simg.style.height = Z.h + 'px';
+  paint();
+}
+function paint() {
+  const W = sheet.clientWidth, H = sheet.clientHeight, w = Z.w * Z.s, h = Z.h * Z.s;
+  Z.x = w <= W ? (W - w) / 2 : clamp(Z.x, W - w, 0);
+  Z.y = h <= H ? (H - h) / 2 : clamp(Z.y, H - h, 0);
+  simg.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;
+  sheet.classList.toggle('zoomed', Z.s > 1.01); sheet.classList.toggle('tall', !small() && h > H + 1);
+  $('zOut').disabled = Z.s <= 1.01; $('zIn').disabled = Z.s >= maxZ() - .01;
+}
+const loose = () => Z.s > 1.01 || sheet.classList.contains('tall');
+const maxZ = () => Math.max(3, 1.6 / Z.fit);
+function zoomTo(s, px = sheet.clientWidth / 2, py = sheet.clientHeight / 2) {
+  s = clamp(s, 1, maxZ());
+  Z.x = px - (px - Z.x) * s / Z.s; Z.y = py - (py - Z.y) * s / Z.s; Z.s = s; paint();
+}
+const at = (x, y) => { const r = sheet.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+$('zIn').onclick = () => zoomTo(Z.s * 1.5);
+$('zOut').onclick = () => zoomTo(Z.s / 1.5);
+
+// Mouse and trackpad
+let pan = null;
+sheet.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button || e.target.closest('#zoom')) return;
+  pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false }; sheet.setPointerCapture(e.pointerId);
+});
+sheet.addEventListener('pointermove', e => {
+  if (!pan) return;
+  const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+  if (Math.hypot(dx, dy) > 4) pan.moved = true;
+  if (pan.moved) { Z.x = pan.zx + dx; Z.y = pan.zy + dy; paint(); }
+});
+sheet.addEventListener('pointerup', e => {
+  if (!pan) return;
+  if (!pan.moved) Z.s > 1.01 ? fit() : zoomTo(2.2, ...at(e.clientX, e.clientY));
+  pan = null;
+});
+sheet.addEventListener('pointercancel', () => { pan = null; });
+sheet.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomTo(Z.s * Math.exp(-e.deltaY * .01), ...at(e.clientX, e.clientY)); }
+  else if (loose()) { e.preventDefault(); Z.x -= e.deltaX; Z.y -= e.deltaY; paint(); }
+}, { passive: false });
+// Safari on a Mac reports trackpad pinches this way
+let g0 = 1;
+sheet.addEventListener('gesturestart', e => { e.preventDefault(); g0 = Z.s; });
+sheet.addEventListener('gesturechange', e => { e.preventDefault(); if (!touch) zoomTo(g0 * e.scale, ...at(e.clientX, e.clientY)); });
+
+// Fingers: pinch, pan while zoomed, double tap, and swipe sideways to turn the page
+let touch = null, lastTap = 0;
+const spanOf = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+sheet.addEventListener('touchstart', e => {
+  if (e.target.closest('#zoom')) return;
+  const t = e.touches;
+  if (t.length === 2) {
+    e.preventDefault();
+    const [mx, my] = at((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    touch = { pinch: true, d: spanOf(t), s: Z.s, ix: (mx - Z.x) / Z.s, iy: (my - Z.y) / Z.s };
+  } else if (t.length === 1) touch = { x: t[0].clientX, y: t[0].clientY, zx: Z.x, zy: Z.y, dx: 0, dy: 0 };
+}, { passive: false });
+sheet.addEventListener('touchmove', e => {
+  if (!touch) return;
+  const t = e.touches;
+  if (touch.pinch) {
+    e.preventDefault(); if (t.length < 2) return;
+    const [mx, my] = at((t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    Z.s = clamp(touch.s * spanOf(t) / touch.d, 1, maxZ()); Z.x = mx - touch.ix * Z.s; Z.y = my - touch.iy * Z.s; paint(); return;
+  }
+  touch.dx = t[0].clientX - touch.x; touch.dy = t[0].clientY - touch.y;
+  if (loose()) { e.preventDefault(); Z.x = touch.zx + touch.dx; Z.y = touch.zy + touch.dy; paint(); }
+}, { passive: false });
+sheet.addEventListener('touchend', e => {
+  const t = touch; if (!t) return;
+  if (e.touches.length) { if (t.pinch && e.touches.length === 1) touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, zx: Z.x, zy: Z.y, dx: 0, dy: 0, after: true }; return; }
+  touch = null; if (t.pinch || t.after) return;
+  if (Math.hypot(t.dx, t.dy) < 10) {
+    if (e.timeStamp - lastTap < 320) { e.preventDefault(); lastTap = 0; Z.s > 1.01 ? fit() : zoomTo(2.4, ...at(t.x, t.y)); } else lastTap = e.timeStamp;
+  } else if (Z.s <= 1.01 && Math.abs(t.dx) > 55 && Math.abs(t.dx) > Math.abs(t.dy) * 1.8) {
+    const n = view + (t.dx < 0 ? 1 : -1); if (n >= 0 && n < views.length) show(n);
+  }
+});
+sheet.addEventListener('touchcancel', () => { touch = null; });
+
+// The typed words. Written as text, never as HTML, so nothing in a transcription can break the page.
+function typed() {
+  const box = $('typed'), v = views[view], btn = $('rType');
+  btn.setAttribute('aria-pressed', String(typedOn));
+  btn.textContent = typedOn ? 'Hide transcription' : 'Show transcription';
+  box.hidden = !typedOn; if (!typedOn) return;
+  const kids = [el('h3', { textContent: v.name })], seen = new Set();
+  if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
+  else for (const para of v.text.split(/\n\s*\n/)) {
+    const p = el('p');
+    for (const bit of para.split(/(\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
+      if (bit.startsWith('[[')) { seen.add('q'); p.append(el('mark', { textContent: bit.slice(2, -2) })); }
+      else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.append(el('i', { textContent: bit })); }
+      else p.append(bit);
+    }
+    kids.push(p);
+  }
+  const key = [seen.has('q') && 'A highlighted word with a question mark is our best guess.', seen.has('[illegible]') && '[illegible] marks a word we could not read.', seen.has('[censored]') && '[censored] marks words that were cut out or blacked out.'].filter(Boolean);
+  if (key.length) kids.push(el('p', { className: 'key', textContent: key.join(' ') }));
+  box.replaceChildren(...kids);
+}
+$('rType').onclick = () => {
+  typedOn = !typedOn; save(); const z = { ...Z }; typed();
+  if (!small()) fit(); else if (z.s > 1.01) paint();
+  if (typedOn && small()) requestAnimationFrame(() => $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }));
+};
+$('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); };
+$('rClose').onclick = () => go(null);
+const step = d => { const it = items[cur.i + d]; if (it) go(it.id); };
+$('rPrev').ariaLabel = 'Earlier letter'; $('rNext').ariaLabel = 'Later letter';
+$('rPrev').onclick = () => step(-1);
+$('rNext').onclick = () => step(1);
+
+/* ---------- Opening and closing ---------- */
+const hash = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* odd link */ } return byId.has(h) ? h : null; };
+let shownHash = null;
+function setHash(id) {
+  shownHash = id;
+  try { if (id) location.hash = id; else history.replaceState(null, '', location.pathname + location.search); } catch { if (!id) location.hash = ''; }
+}
+addEventListener('hashchange', () => { const h = hash(); if (h !== shownHash) go(h); });
+
+async function go(id, from) {
+  const it = id && byId.get(id), turn = ++busy;
+  skipAll();
+  if (!it) { if (cur) closeReader(); return; }
+  if (cur === it) return;
+  tried(0);
+  if (cur) { // reading straight through: no envelope in between
+    if (!pile.includes(cur.id)) pile.push(cur.id);
+    $('reader').style.opacity = ''; $('opener').hidden = true; cards.forEach(c => { c.style.opacity = ''; });
+    setHash(id); setItem(it); redraw(); $('rMain').scrollTop = 0;
+    if (!calm.matches) simg.animate([{ opacity: 0, translate: '0 24px' }, {}], { duration: 260, easing: 'ease-out' });
+    return;
+  }
+  const again = opened.has(id), c = cards.get(id);
+  if (!from) {
+    const seen = c.style.visibility !== 'hidden' && (inBox()[0] === it || pile.at(-1) === id);
+    from = seen ? { x: it.x, y: it.y, w: it.cw * it.s, r: it.r } : { x: spots.box.x, y: spots.box.y, w: it.cw * .95, r: 0 };
+  }
+  setHash(id);
+  $('reader').hidden = false; $('reader').style.opacity = 0; $('home').inert = true;
+  setItem(it); $('rMain').scrollTop = 0; guide();
+  c.style.opacity = 0;
+  if (!calm.matches) await unwrap(it, from, again ? 1.5 : 1, () => turn !== busy);
+  c.style.opacity = '';
+  if (turn !== busy) return; // something else was picked meanwhile
+  $('opener').hidden = true; $('opener').replaceChildren();
+  $('reader').style.opacity = '';
+  $('rClose').focus({ preventScroll: true });
+}
+function closeReader() {
+  const it = cur, r = simg.getBoundingClientRect(); cur = null;
+  const top = inBox()[0]; if (!pile.includes(it.id)) pile.push(it.id);
+  save(); setHash(null);
+  $('reader').hidden = true; $('reader').style.opacity = ''; $('home').inert = false; $('opener').hidden = true;
+  document.documentElement.classList.add('still'); redraw(); void layer.offsetWidth; document.documentElement.classList.remove('still');
+  const c = cards.get(it.id); c.style.opacity = '';
+  if (returnTo !== null) { const y = returnTo; returnTo = null; spread(true); $('fanScroll').scrollTop = y; return; }
+  if (!calm.matches) { // the letter drops back toward the pile
+    const k = r.width / it.cw;
+    c.style.zIndex = 250;
+    c.animate([{ transform: `translate3d(${r.left + r.width / 2 - it.cw / 2}px,${clamp(r.top + r.height / 2, 0, innerHeight) - it.ch / 2}px,0) rotate(0deg) scale(${clamp(k, .5, 2.2)})`, opacity: .3 }, { opacity: 1, offset: .3 }, { transform: c.style.transform }],
+      { duration: 460, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.then(place3, () => {});
+  }
+  const next = inBox()[0]; (next && next !== top ? cards.get(next.id) : top ? cards.get(top.id) : cards.get(pile.at(-1)))?.focus({ preventScroll: true });
+}
+
+/* ---------- The letter coming out of its envelope ----------
+   Made from the real pictures. The flap is cut out of the photo of the back, so the paper that
+   lifts is the real paper. Tap anywhere, or press any key, to skip to the end. */
+let running = [], skipped = false;
+const skipAll = () => { skipped = true; running.forEach(a => { try { a.finish(); } catch { /* done */ } }); running = []; };
+$('opener').addEventListener('click', skipAll); // click, so the same tap cannot also press something underneath
+
+async function unwrap(it, from, fast, stale) {
+  const O = $('opener'), page = views[0], end = simg.getBoundingClientRect();
+  O.replaceChildren(); O.hidden = false; skipped = false; running = [];
+  const pics = [page.small, it.front?.small, it.back?.small, it.empty?.small].filter(Boolean).map(s => { const i = new Image(); i.src = s; return i.decode().catch(() => {}); });
+  const node = (cls, css, ...kids) => { const n = el('div', { className: cls }, ...kids); Object.assign(n.style, css); O.append(n); return n; };
+  const pic = src => el('img', { src, alt: '', draggable: false });
+  const play = (n, frames, ms, o = {}) => {
+    const a = n.animate(frames, { duration: ms / fast, easing: 'cubic-bezier(.4,.1,.25,1)', fill: 'both', ...o, delay: (o.delay || 0) / fast });
+    running.push(a); if (skipped) a.finish(); return a.finished.catch(() => {});
+  };
+  const VW = innerWidth, VH = innerHeight, dim = node('dim', { zIndex: 0 });
+
+  /* The page, built as panels hinged on its folds */
+  const folds = it.folds ?? 2, cuts = it.foldAt ? [0, ...it.foldAt, 1] : [...Array(folds + 2)].map((_, k) => k / (folds + 1));
+  const n = cuts.length - 1, tall = k => cuts[k + 1] - cuts[k];
+  const across = !!it.foldAcross, span = across ? end.width : end.height; // folded side to side, or top to bottom
+  const base = it.foldBase ?? (it.foldAt ? cuts.slice(1).reduce((b, _, k) => tall(k) > tall(b) ? k : b, 0) : n > 1 ? 1 : 0);
+  const ph = span * tall(base), mid = (cuts[base] + cuts[base + 1]) / 2, out = it.foldOut ? -1 : 1; // folded toward us, or behind
+  const letter = node('', { zIndex: 4, left: end.left + 'px', top: end.top + 'px', width: end.width + 'px', height: end.height + 'px', transformOrigin: across ? `${mid * 100}% 50%` : `50% ${mid * 100}%` });
+  const panels = [...Array(n)].map((_, k) => {
+    const p = el('div', { className: 'panel' }), i = pic(page.small), rev = el('div', { className: 'rev' });
+    const at = cuts[k] * span - (k ? .5 : 0) + 'px', size = tall(k) * span + (n > 1 ? 1 : 0) + 'px', hinge = k < base ? '100%' : '0';
+    Object.assign(p.style, across ? { left: at, right: 'auto', top: 0, width: size, height: '100%' } : { top: at, height: size }, { zIndex: k === base ? 1 : it.foldOut ? 0 : k + 2, transformOrigin: across ? `${hinge} 50%` : `50% ${hinge}` });
+    Object.assign(i.style, across ? { left: -cuts[k] * span + 'px', top: 0, width: span + 'px', height: end.height + 'px' } : { top: -cuts[k] * span + 'px', height: span + 'px' });
+    rev.style.backgroundColor = page.tone; rev.style.opacity = 0;
+    p.append(i, rev); letter.append(p); return { p, rev, k };
+  });
+  const ox = end.left + end.width * (across ? mid : .5), oy = end.top + end.height * (across ? .5 : mid);
+  const turn = across ? a => `rotateY(${-a}deg)` : a => `rotateX(${a}deg)`;
+  const move = (x, y, s, r = 0) => `translate(${x - ox}px,${y - oy}px) rotate(${r}deg) scale(${s})`;
+  const persp = `perspective(${Math.round(end.height * 2.4)}px)`;
+  const unfold = (ms, delay = 0) => Promise.all(panels.filter(q => q.k !== base).map(({ p, rev, k }, j) => {
+    const a = (k < base ? -1 : 1) * out, o = { delay: delay + (k > base ? 0 : ms * .22) };
+    play(rev, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], ms, { ...o, easing: 'linear' });
+    return play(p, [{ transform: `${persp} ${turn(a * 180)}` }, { transform: `${persp} ${turn(a * 90)}`, offset: .5 }, { transform: `${persp} ${turn(0)}` }], ms, { ...o, easing: 'linear' });
+  }));
+
+  if (!it.front) { // a loose sheet: lift it straight up
+    const s = from.w / end.width, dy = (.5 - mid) * end.height * s;
+    letter.style.transform = move(from.x, from.y - dy, s, from.r);
+    await Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 1200))]);
+    if (stale()) return;
+    play(dim, [{ opacity: 0 }, { opacity: 1 }], 520);
+    await play(letter, [{ transform: letter.style.transform }, { transform: 'none' }], 640);
+    return reveal();
+  }
+
+  /* The envelope */
+  const f = it.front, ar = f.h / f.w, Ew = Math.min(VW * .86, 620, VH * .36 / ar), Eh = Ew * ar;
+  const X = VW / 2, Y = VH * .6, flap = it.opens === 'flap' && it.back;
+  const env = { left: X - Ew / 2 + 'px', top: Y - Eh / 2 + 'px', width: Ew + 'px', height: Eh + 'px' };
+  const shadow = node('rect', { ...env, zIndex: 1 });
+  if (f.cut) shadow.style.boxShadow = 'none';
+  const front = node(f.cut ? 'cut' : '', { ...env, zIndex: 6 }, pic(f.small));
+  const start = `translate(${from.x - X}px,${from.y - Y}px) rotate(${from.r}deg) scale(${from.w / Ew})`;
+  // folded letter, sized to fit inside the envelope
+  const s0 = Math.min(Ew * .93 / end.width, Eh * .9 / ph);
+  // where it starts: centred, or exactly as it lies behind the envelope's window
+  const seen = it.empty && it.window?.letter, s1 = seen ? Ew * seen[2] / end.width : s0;
+  let x1 = X, y1 = Y; const r1 = seen ? seen[3] : 0;
+  if (seen) {
+    const d = (mid - .5) * span * s1, t = (across ? r1 - 90 : r1) * Math.PI / 180;
+    x1 = X + (seen[0] - .5) * Ew - Math.sin(t) * d; y1 = Y + (seen[1] - .5) * Eh + Math.cos(t) * d;
+  }
+  letter.style.transform = move(x1, y1, s1, r1); letter.style.visibility = 'hidden';
+  panels.forEach(q => { if (q.k !== base) { q.p.style.transform = `${persp} ${turn((q.k < base ? -180 : 180) * out)}`; q.rev.style.opacity = 1; } });
+  front.style.transform = shadow.style.transform = start;
+
+  let back, inside, pocket, lid, lidIn, empty;
+  if (seen) { // the same envelope with its window cut out, and the dark inside behind the letter
+    const [wx, wy, ww, wh] = it.window.rect, g = .012;
+    empty = node('cut', { ...env, zIndex: 6, visibility: 'hidden' }, pic(it.empty.small));
+    inside = node('', { zIndex: 2, visibility: 'hidden', left: X - Ew / 2 + (wx - g) * Ew + 'px', top: Y - Eh / 2 + (wy - g) * Eh + 'px', width: (ww + 2 * g) * Ew + 'px', height: (wh + 2 * g) * Eh + 'px', backgroundColor: f.tone, backgroundImage: 'linear-gradient(160deg,#000a,#0005)' });
+  }
+  if (flap) {
+    const d = clamp(it.flap?.depth ?? .56, .2, .95) * 100, e = Math.max(0, d - 6);
+    const cut = it.flap?.shape === 'square' ? [[0, 0], [2, d], [98, d], [100, 0]] : [[0, 0], [45, e], [47.5, d - 1.4], [50, d], [52.5, d - 1.4], [55, e], [100, 0]];
+    const poly = pts => `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')})`;
+    back = node('', { ...env, zIndex: 6, visibility: 'hidden' }, pic(it.back.small));
+    const dark = { backgroundColor: it.back.tone, visibility: 'hidden' };
+    inside = node('', { ...env, ...dark, zIndex: 2, backgroundImage: 'linear-gradient(#0008,#0003)' });
+    pocket = node('', { ...env, zIndex: 5, visibility: 'hidden', clipPath: poly([...cut, [100, 100], [0, 100]]) }, pic(it.back.small));
+    lid = node('', { ...env, zIndex: 6, visibility: 'hidden', transformOrigin: '50% 0', clipPath: poly(cut) }, pic(it.back.small));
+    lidIn = node('', { ...env, ...dark, zIndex: 2, top: Y - Eh * 1.5 + 'px', transformOrigin: '50% 100%', backgroundImage: 'linear-gradient(#0000,#0004)', clipPath: poly(cut.map(([x, y]) => [x, 100 - y])) });
+  }
+  await Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 1500))]);
+  if (stale()) return;
+
+  /* 1. Up from the box, and over onto its back */
+  play(dim, [{ opacity: 0 }, { opacity: .82 }], 600);
+  const pv = `perspective(${Math.round(Ew * 2.6)}px)`;
+  if (flap) {
+    play(shadow, [{ transform: start }, { transform: 'none', opacity: 1, offset: .62 }, { transform: 'scaleX(.05)', opacity: .3, offset: .82 }, { transform: 'none', opacity: 1 }], 900, { easing: 'ease-in-out' });
+    await play(front, [{ transform: start }, { transform: 'none' }], 540);
+    await play(front, [{ transform: `${pv} rotateY(0deg)` }, { transform: `${pv} rotateY(90deg)` }], 190, { easing: 'ease-in' });
+    if (stale()) return;
+    front.style.visibility = 'hidden'; back.style.visibility = '';
+    await play(back, [{ transform: `${pv} rotateY(-90deg)` }, { transform: `${pv} rotateY(0deg)` }], 210, { easing: 'ease-out' });
+    if (stale()) return;
+    /* 2. The flap lifts */
+    for (const x of [inside, pocket, lid, letter]) x.style.visibility = '';
+    back.style.visibility = 'hidden';
+    await play(lid, [{ transform: `${pv} rotateX(0deg)` }, { transform: `${pv} rotateX(90deg)` }], 210, { easing: 'ease-in' });
+    if (stale()) return;
+    lid.style.visibility = 'hidden'; lidIn.style.visibility = '';
+    await play(lidIn, [{ transform: `${pv} rotateX(-90deg)` }, { transform: `${pv} rotateX(0deg)` }], 200, { easing: 'ease-out' });
+  } else {
+    play(shadow, [{ transform: start }, { transform: 'none' }], 540);
+    await play(front, [{ transform: start }, { transform: 'none' }], 540);
+    letter.style.visibility = '';
+    if (empty) { inside.style.visibility = empty.style.visibility = ''; front.style.visibility = 'hidden'; }
+  }
+  if (stale()) return;
+
+  /* 3. The letter slides out */
+  const parts = [shadow, front, empty, inside, pocket, lidIn].filter(Boolean);
+  const side = it.opens === 'right' ? 1 : it.opens === 'left' ? -1 : 0;
+  let lx = X, ly = y1;
+  if (side) {
+    const need = (Ew + end.width * s1) / 2 + 4;
+    lx = X + side * need / 2;
+    parts.forEach(p => play(p, [{ transform: 'none' }, { transform: `translateX(${-side * need / 2}px)` }], 620));
+  } else ly = Y - (Eh + ph * (across ? s1 : s0)) / 2 - 4;
+  await play(letter, [{ transform: move(x1, y1, s1, r1) }, { transform: move(lx, ly, s1, r1) }], side ? 620 : 460);
+  if (stale()) return;
+
+  /* 4. It unfolds and comes up to the reader while the envelope drops away */
+  letter.style.zIndex = 8;
+  const gone = side ? `translate(${-side * Ew * .9}px,${VH * .25}px) rotate(${-side * 8}deg)` : `translateY(${VH * .5}px) rotate(3deg)`;
+  parts.forEach(p => play(p, [{ opacity: 1 }, { transform: gone, opacity: 0 }], 460, { easing: 'ease-in' }));
+  play(dim, [{ opacity: .82 }, { opacity: 1 }], 500);
+  await Promise.all([play(letter, [{ transform: move(lx, ly, s1, r1) }, { transform: 'none' }], 760), unfold(620, 60)]);
+  return reveal();
+
+  function reveal() {
+    if (stale()) return;
+    $('reader').style.opacity = '';
+    if (skipped) return;
+    // the page is already exactly in place, so only the words around it fade in
+    const around = [$('rTop'), $('rBar'), $('pages'), $('rPlace'), $('zoom'), $('typed')];
+    around.forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 }));
+  }
+}
+
+/* ---------- Keyboard ---------- */
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (!$('opener').hidden) { if (k !== 'Tab' && k !== 'Shift') { e.preventDefault(); skipAll(); } return; }
+  if (!$('find').hidden) { if (k === 'Escape') closeFind(); else if (k === 'Enter' && document.activeElement === $('findBox')) { e.preventDefault(); $('found').firstChild ? $('found').firstChild.focus() : 0; } return; }
+  if (!$('menu').hidden) { if (k === 'Escape') closeMenu(); return; }
+  if (!$('fan').hidden) { if (k === 'Escape') closeFan(); return; }
+  if (k === 'Escape' && !$('guide').hidden) { tipTo(TIPS); return; }
+  if (cur) {
+    if (k === 'Escape') go(null);
+    else if (k === 'ArrowRight' || k === 'ArrowLeft') { const n = view + (k === 'ArrowRight' ? 1 : -1); if (n >= 0 && n < views.length) show(n); }
+    else if (k === '+' || k === '=') zoomTo(Z.s * 1.5);
+    else if (k === '-') zoomTo(Z.s / 1.5);
+    else return;
+    e.preventDefault(); return;
+  }
+  if (k === 'ArrowRight') setAside(inBox()[0]?.id);
+  else if (k === 'ArrowLeft') bringBack(pile.at(-1));
+  else if (k === 'Enter' && document.activeElement === document.body && inBox()[0]) go(inBox()[0].id);
+  else return;
+  e.preventDefault();
+});
+// Keep Tab inside whichever panel is open
+for (const p of ['menu', 'find', 'fan', 'reader']) $(p).addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const f = [...$(p).querySelectorAll('button:not(:disabled),input,[tabindex="0"]')].filter(x => x.offsetParent);
+  const a = f[0], z = f.at(-1), at = document.activeElement;
+  if (e.shiftKey && at === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && at === z) { e.preventDefault(); a.focus(); }
+});
+
+/* ---------- Start ---------- */
+document.title = BOX.title;
+$('title').textContent = BOX.title;
+$('box').src = BOX.box.image;
+if (BOX.sampleNote && items.some(it => it.sample)) { $('sampleNote').textContent = BOX.sampleNote; $('sampleNote').hidden = false; }
+buildList();
+document.documentElement.classList.add('still');
+layout(); captions(); listState();
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('still')));
+document.fonts?.ready.then(() => { layout(); guide(); });
+const first = hash();
+if (first) { // a link straight to one letter
+  shownHash = first; $('reader').hidden = false; $('home').inert = true; setItem(byId.get(first));
+}
+let rt;
+const relayout = () => { clearTimeout(rt); rt = setTimeout(() => {
+  document.documentElement.classList.add('still'); layout(); captions(); guide(); if (cur) fit(); if (!$('fan').hidden) drawFan();
+  void layer.offsetWidth; document.documentElement.classList.remove('still');
+}, 60); };
+addEventListener('resize', relayout);
+new ResizeObserver(relayout).observe(stage);
+})();

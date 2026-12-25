@@ -1,0 +1,15 @@
+{
+  "type": "letter",
+  "date": "1944-02-21",
+  "subject": "A rainy night in camp",
+  "location": {
+    "place": "Camp Tarawa, Hawaii",
+    "confidence": "probable",
+    "why": "He mentions rain and comfortable tents but not the place. His address is H & S Company, 8th Marines. After Tarawa the regiment camped at Camp Tarawa, on the Big Island of Hawaii, from December 1943 until it left for Saipan in late May 1944. A newspaper story from November 1944 says he received his Purple Heart at Camp Tarawa."
+  },
+  "opens": "flap",
+  "flap": {
+    "depth": 0.68
+  },
+  "folds": 1
+}

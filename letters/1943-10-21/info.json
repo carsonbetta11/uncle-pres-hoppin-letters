@@ -1,0 +1,30 @@
+{
+  "type": "letter",
+  "date": "1943-10-21",
+  "subject": "Merry Christmas from the South Pacific",
+  "location": {
+    "place": "Paekakariki, New Zealand",
+    "confidence": "probable",
+    "why": "He dated this October 21, 1943, and gave his address as the 8th Marines. The regiment was based near Paekakariki, north of Wellington, from February 1943 until it sailed for Tarawa around the end of October."
+  },
+  "opens": "right",
+  "window": {
+    "rect": [
+      0.199,
+      0.5605,
+      0.402,
+      0.254
+    ],
+    "letter": [
+      0.4221,
+      1.1152,
+      0.8328,
+      0.2039
+    ]
+  },
+  "foldAt": [
+    0.346
+  ],
+  "foldOut": true,
+  "foldBase": 0
+}

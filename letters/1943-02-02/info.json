@@ -1,0 +1,16 @@
+{
+  "type": "card",
+  "date": "1943-02-02",
+  "subject": "Announcing Elizabeth Anne",
+  "location": {
+    "place": "Orange, New Jersey",
+    "confidence": "probable",
+    "why": "The card gives no place. Three weeks earlier, Uncle Pres wrote that he supposed Betty would soon be in \"the good old Orange Memorial\", the hospital in Orange, New Jersey. This is the birth he congratulates them on in his letter of March 5, 1943."
+  },
+  "opens": "flap",
+  "flap": {
+    "depth": 0.78
+  },
+  "folds": 0,
+  "insideText": "The card can be seen inside: \"Announcing the arrival of\""
+}

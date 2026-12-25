@@ -1,0 +1,13 @@
+{
+  "type": "letter",
+  "date": "1944-03",
+  "dateNote": "Late",
+  "subject": "The picture of Betsey Ann",
+  "location": {
+    "place": "Camp Tarawa, Hawaii",
+    "confidence": "probable",
+    "why": "The letter does not say, and has no date. The envelope is postmarked March 31, 1944. His address is H & S Company, 8th Marines. After Tarawa the regiment camped at Camp Tarawa, on the Big Island of Hawaii, until it left for Saipan in late May 1944. A newspaper story from November 1944 says he received his Purple Heart at Camp Tarawa."
+  },
+  "opens": "top",
+  "folds": 1
+}

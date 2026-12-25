@@ -1,0 +1,12 @@
+{
+  "type": "letter",
+  "date": "1943-12-03",
+  "subject": "Still O.K. after Tarawa",
+  "location": {
+    "place": "At sea, after Tarawa",
+    "confidence": "probable",
+    "why": "He writes that they made the landing on Tarawa and \"are on our way to a safe spot\". The battle was November 20 to 23, 1943, and the 8th Marines then went to Hawaii."
+  },
+  "opens": "right",
+  "folds": 2
+}

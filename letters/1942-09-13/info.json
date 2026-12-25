@@ -1,0 +1,15 @@
+{
+  "type": "envelope",
+  "date": "1942-09-13",
+  "subject": "An envelope to Mr. H. H. Preston, no letter",
+  "pageNames": [
+    "Front",
+    "Back"
+  ],
+  "location": {
+    "place": "American Samoa",
+    "confidence": "possible",
+    "why": "The envelope gives only a San Francisco mail address, which was used for units across the Pacific. A newspaper story from November 1944 says he went overseas late in August 1942 and was stationed in American Samoa, New Zealand and Hawaii between battles. Samoa came first, before Guadalcanal, so he may have been there or on his way."
+  },
+  "folds": 0
+}

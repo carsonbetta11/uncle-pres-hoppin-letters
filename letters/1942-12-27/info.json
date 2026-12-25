@@ -1,0 +1,12 @@
+{
+  "type": "letter",
+  "date": "1942-12-27",
+  "subject": "Christmas on Guadalcanal",
+  "location": {
+    "place": "Guadalcanal, Solomon Islands",
+    "confidence": "confirmed",
+    "why": "He only says \"I imagine you all know where I am\". In his letter of March 2, 1943 he explains that he landed on Guadalcanal with the 8th Marines in early November 1942, and the regiment stayed until February 1943."
+  },
+  "opens": "right",
+  "folds": 1
+}

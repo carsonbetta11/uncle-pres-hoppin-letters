@@ -1,0 +1,12 @@
+{
+  "type": "letter",
+  "date": "1943-01-12",
+  "subject": "Nine cartons of cigarettes",
+  "location": {
+    "place": "Guadalcanal",
+    "confidence": "probable",
+    "why": "He wrote \"1942\" on the letter, but the envelope is postmarked January 1943. We think it was a new-year slip, because he went overseas in August 1942. The letter does not name a place. The 8th Marines were on Guadalcanal from November 1942 until about the end of January 1943."
+  },
+  "opens": "right",
+  "folds": 2
+}
