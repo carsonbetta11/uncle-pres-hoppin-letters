@@ -3,7 +3,24 @@
 'use strict';
 const BOX = window.BOX, items = BOX.items, byId = new Map(items.map((it, i) => [it.id, Object.assign(it, { i })]));
 const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+// Plain on purpose. A shorter version, called with only a tag name, is the likely cause of an empty timeline and
+// missing transcriptions in Safari on an iPhone (2026-12-25). Always pass props, even if it is null.
+function el(tag, props) {
+  const e = document.createElement(tag);
+  if (props) for (const k of Object.keys(props)) e[k] = props[k];
+  for (let n = 2; n < arguments.length; n++) {
+    const kid = arguments[n];
+    if (kid || kid === 0) e.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+// Runs one part of the page. If it fails, the rest still works, and adding ?check to the address shows why.
+const faults = [];
+function fault(name, err) { faults.push(name + ': ' + (err && err.message || err) + (err && err.stack ? '\n' + String(err.stack).slice(0, 400) : '')); if (report) report(); }
+let report = null;
+const part = (name, fn) => { try { return fn(); } catch (err) { fault(name, err); } };
+addEventListener('error', e => { if (e.message) fault('page', e.error || e.message); });
+addEventListener('unhandledrejection', e => fault('page', e.reason));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fine = matchMedia('(hover: hover) and (pointer: fine)');
@@ -252,7 +269,7 @@ function drawFan(fresh) {
     const col = Math.floor(n / per), row = n % per, f = face(it), h = w * Math.min(.72, f.h / f.w) + 46;
     const x = col * (w + 28), y = 16 + row * step;
     const img = el('img', { alt: '', draggable: false, src: f.small }); img.style.cssText = 'object-fit:cover;object-position:top'; img.classList.toggle('cut', !!f.cut);
-    const tab = el('div', { className: 'tab' }, el('span', {}, el('b', { textContent: `${shortDate(it)}, ${it.date.slice(0, 4)}` }), ` ${it.subject}`));
+    const tab = el('div', { className: 'tab' }, el('span', null, el('b', { textContent: `${shortDate(it)}, ${it.date.slice(0, 4)}` }), ` ${it.subject}`));
     const open = el('button', { className: 'open', ariaLabel: `Open ${kind(it).toLowerCase()}, ${niceDate(it)}, ${it.subject}` }, img);
     const back = el('button', { className: 'back', textContent: 'Put back', ariaLabel: `Put ${niceDate(it)} back in the box` });
     tab.firstChild.style.paddingRight = fanAll ? '14px' : '92px';
@@ -276,19 +293,20 @@ $('fanAll').onclick = () => { closeFan(); refill(); };
 $('fanScroll').onclick = e => { if (e.target.id === 'fanScroll' || e.target.id === 'fanCards') closeFan(); };
 
 /* ---------- The list ---------- */
-// The icons are drawn in index.html and copied from there. Setting innerHTML instead stopped the whole page in Safari on GitHub Pages.
+// The icons are drawn in index.html and copied from there. Avoid innerHTML: blocking it gives the empty box that Safari showed on 2026-12-25 (likely cause, not proven).
 const icon = type => $('icons')?.content.querySelector(`[data-icon="${type}"]`)?.cloneNode(true) || '';
 const rows = new Map();
 function buildList() {
   let year;
-  for (const it of items) {
+  for (const it of items) part('timeline ' + it.id, () => {
     const y = it.date.slice(0, 4);
-    if (y !== year) { $('list').append(el('h3', { textContent: y })); year = y; }
-    const sub = el('small');
-    const b = el('button', {}, el('span', { className: 'd', textContent: shortDate(it) }), el('span', {}, it.subject || kind(it), sub), el('span', {}, icon(it.type)));
+    if (y !== year) { $('list').appendChild(el('h3', { textContent: y })); year = y; }
+    const sub = el('small', null), pic = el('span', null);
+    const b = el('button', null, el('span', { className: 'd', textContent: shortDate(it) }), el('span', null, it.subject || kind(it), sub), pic);
     b.onclick = () => { closeMenu(); go(it.id); };
-    $('list').append(b); rows.set(it.id, [b, sub]);
-  }
+    $('list').appendChild(b); rows.set(it.id, [b, sub]);
+    part('icon', () => { const i = icon(it.type); if (i) pic.appendChild(i); });
+  });
   const a = $('about');
   if (!BOX.about?.length) a.hidden = true;
   else {
@@ -308,7 +326,7 @@ function openMenu(from) {
   tried(3); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
   $('home').inert = $('reader').inert = true; $('menuBtn').setAttribute('aria-expanded', 'true');
   $('menuClose').focus({ preventScroll: true });
-  if (cur) rows.get(cur.id)[0].scrollIntoView({ block: 'center' });
+  if (cur) rows.get(cur.id)?.[0].scrollIntoView({ block: 'center' });
 }
 function closeMenu() {
   if ($('menu').hidden) return;
@@ -335,7 +353,7 @@ function look() {
   $('findCount').textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'item' : 'items'}` : 'Nothing found. Try fewer or shorter words.';
   $('found').append(...hits.map(({ it, bits }) => {
     // the part of the letter that holds the most of the words, and a line of it around the first one
-    const score = bits.map(t => words.filter(w => spotWord(fold(t), w) >= 0).length), n = score.indexOf(Math.max(...score)), t = bits[n], sub = el('small');
+    const score = bits.map(t => words.filter(w => spotWord(fold(t), w) >= 0).length), n = score.indexOf(Math.max(...score)), t = bits[n], sub = el('small', null);
     if (score[n]) {
       const f = fold(t), same = f.length === t.length, at = Math.min(...words.map(w => spotWord(f, w)).filter(k => k >= 0));
       let a = Math.max(0, at - 40), z = Math.min(t.length, at + 90);
@@ -343,7 +361,7 @@ function look() {
       if (z < t.length) z = Math.max(t.lastIndexOf(' ', z), at + 1);
       sub.append(a ? '\u2026' : '', ...(same ? marked(t.slice(a, z), words) : [t.slice(a, z)]), z < t.length ? '\u2026' : '');
     } else sub.textContent = under(it);
-    const b = el('button', {}, el('b', { textContent: niceDate(it) }), ' ' + it.subject, sub);
+    const b = el('button', null, el('b', { textContent: niceDate(it) }), ' ' + it.subject, sub);
     b.onclick = async () => { closeFind(); returnTo = null; await go(it.id); if (cur === it && score[n] && n && n < it.pages.length) show(n); };
     return b;
   }));
@@ -391,7 +409,7 @@ function setItem(it) {
   $('rPlace').disabled = !why; $('rPlace').setAttribute('aria-expanded', 'false');
   $('rWhy').textContent = why || ''; $('rWhy').hidden = true;
   $('pages').replaceChildren(...views.map((v, n) => {
-    const b = el('button', {}, el('img', { src: v.small, alt: '' }), el('span', { textContent: v.name }));
+    const b = el('button', null, el('img', { src: v.small, alt: '' }), el('span', { textContent: v.name }));
     b.onclick = () => show(n); return b;
   }));
   $('pages').hidden = views.length < 2;
@@ -519,7 +537,7 @@ function typed() {
   const kids = [el('h3', { textContent: v.name })], seen = new Set();
   if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
   else for (const para of v.text.split(/\n\s*\n/)) {
-    const p = el('p');
+    const p = el('p', null);
     for (const bit of para.split(/(\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
       if (bit.startsWith('[[')) { seen.add('q'); p.append(el('mark', { textContent: bit.slice(2, -2) })); }
       else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.append(el('i', { textContent: bit })); }
@@ -786,8 +804,7 @@ $('title').textContent = BOX.title;
 $('box').src = BOX.box.image;
 if (BOX.sampleNote && items.some(it => it.sample)) { $('sampleNote').textContent = BOX.sampleNote; $('sampleNote').hidden = false; }
 document.documentElement.classList.add('still');
-layout(); captions(); // the box comes first, so that nothing in the timeline can leave it empty
-buildList(); listState();
+part('box', layout); part('caption', captions); part('timeline', buildList); part('timeline state', listState);
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('still')));
 document.fonts?.ready.then(() => { layout(); guide(); });
 const first = hash();
@@ -801,4 +818,11 @@ const relayout = () => { clearTimeout(rt); rt = setTimeout(() => {
 }, 60); };
 addEventListener('resize', relayout);
 new ResizeObserver(relayout).observe(stage);
+
+// Adding ?check to the address lists the browser and anything that went wrong, for fixing problems from a screenshot.
+if (/[?&]check\b/.test(location.search)) {
+  const box = el('pre', { id: 'check' });
+  report = () => { box.textContent = [navigator.userAgent, `${innerWidth}x${innerHeight}, ${items.length} letters, ${rows.size} in the timeline`, ...(faults.length ? faults : ['No problems found so far'])].join('\n\n'); };
+  document.body.appendChild(box); report(); addEventListener('click', () => setTimeout(report, 50));
+}
 })();

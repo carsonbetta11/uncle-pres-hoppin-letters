@@ -226,3 +226,6 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 @media(max-width:359px){#helpBtn svg{display:none}#helpBtn{padding:0 13px}#top h1{font-size:15px}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+
+/* Only with ?check in the address */
+#check{position:fixed;z-index:99;inset:auto 0 0 0;max-height:42%;overflow:auto;margin:0;padding:10px 12px calc(var(--b) + 10px);background:#fffbe6;color:#111;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
