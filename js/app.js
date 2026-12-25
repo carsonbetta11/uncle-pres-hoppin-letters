@@ -49,9 +49,9 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   pile = [...new Set(s.pile || [])].filter(id => byId.has(id));
   opened = new Set((s.opened || []).filter(id => byId.has(id)));
-  tip = s.tip || 0;
+  tip = s.step ?? (s.tip > 3 ? 10 : 0); // "tip" is from the first, shorter guide
 } catch { /* private browsing: start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], tip })); } catch { /* fine */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], step: tip })); } catch { /* fine */ } };
 const inBox = () => items.filter(it => !pile.includes(it.id));
 
 /* ---------- The table ---------- */
@@ -176,29 +176,63 @@ function bringBack(id, thrown) {
 function refill() { pile = []; save(); redraw(); }
 
 /* ---------- The guide: shown on the first visit, and by the Help button ----------
-   One tip at a time. Whatever a tip points at still works, and trying it moves on to the next tip. */
-const TIPS = 4;
+   One tip at a time. Doing what it says is the only way to the next one, apart from Skip, which ends the guide. */
+const DRAG = 0, OPEN = 1, PHOTOS = 2, SCROLL = 3, NEXT = 4, CLOSE = 5, PILE = 6, RETURN = 7, MENU = 8, ALL = 9, TIPS = 10;
 const tapWord = () => fine.matches ? 'Click' : 'Tap';
+const roll = () => $('rMain').scrollHeight - $('rMain').clientHeight; // how far an open letter can scroll on a phone
+// The tip to show here and now, or -1. "tip" is how far they have got. It moves past a step that can't be done, such as
+// viewing an empty pile. Someone who has wandered off gets the step that leads back.
+function tipNow() {
+  if (tip >= TIPS || !$('find').hidden) return -1;
+  if (!$('menu').hidden) return tip === ALL ? ALL : -1;
+  if (!$('fan').hidden) return tip === RETURN && !fanAll ? RETURN : -1;
+  if (cur) {
+    if (!$('opener').hidden) return -1; // still coming out of its envelope
+    if (tip === OPEN) tip = PHOTOS;
+    if (tip === PHOTOS && views.length < 2) tip = SCROLL;
+    if (tip === SCROLL && (!small() || roll() < 40)) tip = NEXT;
+    if (tip === NEXT && $('rNext').disabled) tip = CLOSE;
+    return tip === DRAG ? CLOSE : tip <= CLOSE ? tip : -1;
+  }
+  if (tip < PILE && !inBox().length) tip = PILE;
+  if ((tip === PILE || tip === RETURN) && !pile.length) tip = MENU;
+  return tip <= OPEN ? tip : tip <= CLOSE ? OPEN : tip <= RETURN ? PILE : MENU;
+}
+let aimed = '', rolledFrom = 0;
 function guide() {
-  if (tip < 2 && !inBox().length) tip = 2;
-  const on = tip < TIPS && !cur && $('fan').hidden && $('menu').hidden && $('find').hidden, G = $('guide');
+  const now = tipNow(), G = $('guide'), tap = tapWord();
   cards.forEach(c => c.classList.remove('nudge'));
-  G.hidden = !on; if (!on) return;
-  const { W, H, wide, rim, pile: P } = spots, M = 12, top = inBox()[0];
+  G.hidden = now < 0; if (now < 0) { aimed = ''; return; }
+  const { wide, rim, pile: P } = spots, W = innerWidth, H = innerHeight, M = 12;
+  const inside = now !== DRAG && now !== OPEN && now !== PILE && now !== MENU; // over an open letter, the pile or the menu
+  G.classList.toggle('inside', inside);
+  if (aimed !== now + (cur?.id || '')) { // new here
+    aimed = now + (cur?.id || '');
+    if (now === PHOTOS && small()) { // bring the small photos into view if the bottom bar cuts them off
+      const cutOff = $('pages').getBoundingClientRect().bottom + 10 - $('rMain').getBoundingClientRect().bottom;
+      if (cutOff > 0) $('rMain').scrollBy({ top: cutOff, behavior: calm.matches ? 'auto' : 'smooth' });
+    }
+    rolledFrom = $('rMain').scrollTop;
+  }
+  const spot = id => { const b = $(id).getBoundingClientRect(), sliding = now === ALL ? $('menu').getBoundingClientRect().x : 0; return { x: b.x - sliding, y: b.y, w: b.width, h: b.height }; };
   const heap = { x: P.x - P.w * .55, y: P.y - P.h * .58, w: P.w * 1.1, h: P.h * 1.16 };
   const both = { x: Math.min(rim.x, heap.x), y: Math.min(rim.y, heap.y) }; both.w = Math.max(rim.x + rim.w, heap.x + heap.w) - both.x; both.h = Math.max(rim.y + rim.h, heap.y + heap.h) - both.y;
-  const m = $('menuBtn').getBoundingClientRect();
-  const [text, more, at] = [
-    [`${tapWord()} the letter once to open it.`, 'When you close it, it goes back in the box.', rim],
-    fine.matches ? ['Drag the letter to the pile, or press the right arrow key, to see the next one.', 'Drag a letter back to the box, or press the left arrow key, to return it.', both]
-      : ['Drag the letter to the pile to see the next one.', 'Drag a letter from the pile to put it back in the box.', both],
-    [`${tapWord()} the pile to see every letter in it.`, pile.length ? '' : 'It is empty now. Only letters that you drag there go on it.', heap],
-    [`${tapWord()} the menu for the timeline, a list of every letter by date.`, `${tapWord()} Help to see these tips again.`, { x: m.x, y: m.y, w: m.width, h: m.height }],
-  ][tip];
+  const [text, more, at] = {
+    [DRAG]: () => [`Drag the letter ${wide ? 'over' : 'down'} to the pile.`, (fine.matches ? 'Or press the right arrow key. ' : '') + 'The next letter is underneath.', both],
+    [OPEN]: () => [`${tap} the letter once to open it.`, '', rim],
+    [PHOTOS]: () => [`${tap} ${$('pages').querySelector('img').offsetWidth ? 'a small photo' : 'one of these'} to see it up close.`, cur.front ? 'They show the letter, and the front and back of its envelope.' : 'They show each page or side.', spot('pages')],
+    [SCROLL]: () => ['Scroll down to read the transcription.', 'Or tap Show Transcription.', spot('rType')],
+    [NEXT]: () => [`${tap} Next to read the next letter.`, 'Previous takes you back one.', spot('rNext')],
+    [CLOSE]: () => [`${tap} the red X to close the letter.`, '', spot('rClose')],
+    [PILE]: () => [`${tap} the pile to see every letter in it.`, '', heap],
+    [RETURN]: () => [`${tap} "Return all to box" to put the letters back.`, '', spot('fanAll')],
+    [MENU]: () => [`${tap} the menu for the timeline.`, 'It lists every letter by date.', spot('menuBtn')],
+    [ALL]: () => [`${tap} "View all with envelopes" to see every letter at once.`, `${tap} Help on the first screen to see this guide again.`, spot('viewAll')],
+  }[now]();
   $('tipText').textContent = text; $('tipMore').textContent = more;
-  $('tipCount').textContent = `${tip + 1} of ${TIPS}`;
-  $('tipNext').textContent = tip === TIPS - 1 ? 'Done' : 'Next'; $('tipSkip').hidden = tip === TIPS - 1;
-  if (tip === 1) { const c = cards.get(top.id); c.style.setProperty('--nx', wide ? '60px' : '0px'); c.style.setProperty('--ny', wide ? '0px' : '46px'); c.classList.add('nudge'); }
+  const less = small() ? 0 : 1; // no scrolling step where the words are beside the photo
+  $('tipCount').textContent = `${now + 1 - (now > SCROLL ? less : 0)} of ${TIPS - less}`;
+  if (now === DRAG) { const c = cards.get(inBox()[0].id); c.style.setProperty('--nx', wide ? '60px' : '0px'); c.style.setProperty('--ny', wide ? '0px' : '46px'); c.classList.add('nudge'); }
   // the bright area, kept on screen
   const x0 = Math.max(4, at.x - 6), y0 = Math.max(4, at.y - 6), x1 = Math.min(W - 4, at.x + at.w + 6), y1 = Math.min(H - 4, at.y + at.h + 6);
   Object.assign($('spot').style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
@@ -208,7 +242,7 @@ function guide() {
   const fitX = v => clamp(v, M, W - w - M), fitY = v => clamp(v, M, H - h - M);
   const sides = [[fitX(mx - w / 2), y1 + g, 'up'], [fitX(mx - w / 2), y0 - g - h, 'down'], [x1 + g, fitY(my - h / 2), 'left'], [x0 - g - w, fitY(my - h / 2), 'right']];
   let [x, y, dir] = sides.find(([a, b]) => a >= M && b >= M && a + w <= W - M && b + h <= H - M) || [fitX(mx - w / 2), fitY(H), ''];
-  if (tip === 1) { dir = ''; if (!wide) y = fitY(rim.y + rim.h + 8); }
+  if (now === DRAG) { dir = ''; if (!wide) y = fitY(rim.y + rim.h + 8); else if (H < 520) x = W - w - M; } // on a phone on its side, off the letter to be dragged
   Object.assign(t.style, { left: x + 'px', top: y + 'px' });
   const a = $('tipArrow').style; a.display = dir ? '' : 'none';
   const across = clamp(mx - x, 24, w - 24) + 'px', down = clamp(my - y, 24, h - 24) + 'px';
@@ -216,9 +250,8 @@ function guide() {
 }
 const tipTo = n => { tip = n; save(); guide(); };
 const tried = n => { if (tip === n) { tip = n + 1; save(); } }; // they did what this tip says
-$('tipNext').onclick = () => { tipTo(tip + 1); if (tip >= TIPS) $('helpBtn').focus({ preventScroll: true }); };
-$('tipSkip').onclick = () => { tipTo(TIPS); $('helpBtn').focus({ preventScroll: true }); };
-$('helpBtn').onclick = () => { tipTo(0); $('tipNext').focus({ preventScroll: true }); };
+$('tipSkip').onclick = () => { tipTo(TIPS); $(!$('menu').hidden ? 'menuClose' : !$('fan').hidden ? 'fanClose' : cur ? 'rClose' : 'helpBtn').focus({ preventScroll: true }); };
+$('helpBtn').onclick = () => { tipTo(DRAG); $('tip').focus({ preventScroll: true }); };
 
 /* ---------- Tapping, swiping and dragging ---------- */
 let drag = null;
@@ -248,8 +281,7 @@ function drop(e) {
   const away = e.type !== 'pointercancel' && (dist > Math.min(90, spots.box.w * .18) || (speed > .3 && dist > 24));
   void d.c.offsetWidth; // let the transition start from where the finger left it
   if (!away) return redraw();
-  tried(1);
-  pile.includes(d.it.id) ? bringBack(d.it.id, true) : setAside(d.it.id, true);
+  if (pile.includes(d.it.id)) bringBack(d.it.id, true); else { tried(DRAG); setAside(d.it.id, true); }
 }
 cards.forEach(c => c.addEventListener('pointerleave', () => { if (!c.classList.contains('held')) c.classList.remove('rest'); }));
 layer.addEventListener('pointerup', drop);
@@ -263,7 +295,7 @@ layer.addEventListener('click', e => {
 let lastFocus = null, fanAll = false, returnTo = null; // fanAll: every letter, not only the pile
 function spread(all = false) {
   if (!all && !pile.length) return;
-  if (!all) tried(2);
+  if (!all) tried(PILE);
   fanAll = all; lastFocus = document.activeElement;
   $('fanTitle').textContent = all ? 'All letters' : 'The pile'; $('fanTitle').hidden = !all; $('fanAll').hidden = all; // the pile's name is only read aloud
   $('fan').hidden = false; $('home').inert = true; guide();
@@ -301,7 +333,7 @@ function drawFan(fresh) {
 }
 function closeFan() { $('fan').hidden = true; $('home').inert = false; (lastFocus?.isConnected && !lastFocus.closest('[hidden]') ? lastFocus : $('menuBtn')).focus?.({ preventScroll: true }); guide(); }
 $('fanClose').onclick = closeFan;
-$('fanAll').onclick = () => { closeFan(); refill(); };
+$('fanAll').onclick = () => { tried(RETURN); closeFan(); refill(); };
 $('fanScroll').onclick = e => { if (e.target.id === 'fanScroll' || e.target.id === 'fanCards') closeFan(); };
 
 /* ---------- The list ---------- */
@@ -335,7 +367,7 @@ function listState() {
 }
 let menuFrom = null;
 function openMenu(from) {
-  tried(3); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
+  tried(MENU); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
   $('home').inert = $('reader').inert = true; $('menuBtn').setAttribute('aria-expanded', 'true');
   $('menuClose').focus({ preventScroll: true });
   if (cur) rows.get(cur.id)?.[0].scrollIntoView({ block: 'center' });
@@ -347,7 +379,7 @@ function closeMenu() {
 }
 $('menuBtn').onclick = e => openMenu(e.currentTarget);
 $('rMenu').onclick = e => openMenu(e.currentTarget);
-$('viewAll').onclick = () => { closeMenu(); returnTo = null; if (cur) closeReader(); spread(true); };
+$('viewAll').onclick = () => { tried(ALL); closeMenu(); returnTo = null; if (cur) closeReader(); spread(true); };
 $('menuClose').onclick = closeMenu;
 $('scrim').onclick = () => { closeMenu(); closeFind(); };
 
@@ -464,7 +496,7 @@ function setItem(it) {
   $('rWhy').textContent = why || ''; $('rWhy').hidden = true;
   fill($('pages'), views.map((v, n) => {
     const b = el('button', null, el('img', { src: v.small, alt: '' }), el('span', { textContent: v.name }));
-    b.onclick = () => show(n); return b;
+    b.onclick = () => turnTo(n); return b;
   }));
   $('pages').hidden = views.length < 2;
   $('rPrev').disabled = !it.i; $('rNext').disabled = it.i === items.length - 1;
@@ -488,6 +520,7 @@ function show(n, still) {
   photo(n, still); typed(); typedTo(view);
   if (!still && small()) $('rMain').scrollTop = 0;
 }
+const turnTo = n => { if (n !== view) tried(PHOTOS); show(n); guide(); };
 function fit() {
   if (!cur) return;
   const v = views[view];
@@ -579,7 +612,7 @@ sheet.addEventListener('touchend', e => {
   if (Math.hypot(t.dx, t.dy) < 10) {
     if (e.timeStamp - lastTap < 320) { e.preventDefault(); lastTap = 0; Z.s > 1.01 ? fit() : zoomTo(2.4, ...at(t.x, t.y)); } else lastTap = e.timeStamp;
   } else if (Z.s <= 1.01 && Math.abs(t.dx) > 55 && Math.abs(t.dx) > Math.abs(t.dy) * 1.8) {
-    const n = view + (t.dx < 0 ? 1 : -1); if (n >= 0 && n < views.length) show(n);
+    const n = view + (t.dx < 0 ? 1 : -1); if (n >= 0 && n < views.length) turnTo(n);
   }
 });
 sheet.addEventListener('touchcancel', () => { touch = null; });
@@ -640,10 +673,26 @@ function toHit() {
 $('rType').onclick = () => {
   $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
   $('typed').focus({ preventScroll: true });
+  if (tip === SCROLL) setTimeout(() => { tried(SCROLL); guide(); }, 700);
 };
-$('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); };
+// The guide keeps up with the page, and moves on once they have scrolled and stopped.
+let rolling;
+$('rMain').addEventListener('scroll', () => {
+  if ($('guide').hidden || !cur) return;
+  if (tip === PHOTOS) requestAnimationFrame(guide);
+  if (tip !== SCROLL) return;
+  clearTimeout(rolling);
+  rolling = setTimeout(() => { if (cur && tip === SCROLL && $('rMain').scrollTop - rolledFrom >= Math.min(120, roll() - rolledFrom - 2)) { tried(SCROLL); guide(); } }, 350);
+}, { passive: true });
+$('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); guide(); };
 $('rClose').onclick = () => go(null);
-const step = d => { const it = items[cur.i + d]; if (it) go(it.id); };
+// Reading on through the box: the letter you leave goes on the pile, and the one you turn to is on top of the box.
+const step = d => {
+  const it = items[cur.i + d], left = cur.id; if (!it) return;
+  if (d > 0) tried(NEXT);
+  if (d > 0 && !pile.includes(left)) pile.push(left);
+  pile = pile.filter(p => p !== it.id); save(); go(it.id);
+};
 $('rPrev').ariaLabel = 'Previous letter'; $('rNext').ariaLabel = 'Next letter';
 $('rPrev').onclick = () => step(-1);
 $('rNext').onclick = () => step(1);
@@ -660,13 +709,13 @@ addEventListener('hashchange', () => { const h = hash(); if (h !== shownHash) go
 async function go(id, from, found = null) {
   const it = id && byId.get(id), turn = ++busy;
   skipAll();
-  if (!it) { if (cur) closeReader(); return; }
+  if (!it) { if (cur) { tried(CLOSE); closeReader(); } return; }
   const seekIt = () => { if (seek) { show(seek.view, true); toHit(); } };
   if (cur === it) { if (found) { seek = found; seekIt(); } return; }
-  tried(0); seek = found;
+  tried(OPEN); seek = found;
   if (cur) { // reading straight through: no envelope in between
     $('reader').style.opacity = ''; $('opener').hidden = true; cards.forEach(c => { c.style.opacity = ''; });
-    setHash(id); setItem(it); redraw(); $('rMain').scrollTop = 0; seekIt();
+    setHash(id); setItem(it); $('rMain').scrollTop = 0; redraw(); seekIt();
     if (!calm.matches) simg.animate([{ opacity: 0, translate: '0 24px' }, {}], { duration: 260, easing: 'ease-out' });
     return;
   }
@@ -677,14 +726,14 @@ async function go(id, from, found = null) {
   }
   setHash(id);
   $('reader').hidden = false; $('reader').style.opacity = 0; $('home').inert = true;
-  setItem(it); $('rMain').scrollTop = 0; guide();
+  setItem(it); $('rMain').scrollTop = 0; $('opener').hidden = calm.matches; guide(); // no tips while it opens
   c.style.opacity = 0;
   if (!calm.matches) await unwrap(it, from, again ? 1.5 : 1, () => turn !== busy);
   c.style.opacity = '';
   if (turn !== busy) return; // something else was picked meanwhile
   $('opener').hidden = true; fill($('opener'), []);
   $('reader').style.opacity = '';
-  $('rClose').focus({ preventScroll: true }); seekIt();
+  $('rClose').focus({ preventScroll: true }); seekIt(); guide();
 }
 function closeReader() {
   seek = null;
@@ -864,16 +913,16 @@ addEventListener('keydown', e => {
   if (!$('find').hidden) { if (k === 'Escape') closeFind(); else if (k === 'Enter' && document.activeElement === $('findBox')) { e.preventDefault(); $('found').querySelector('button')?.focus(); } return; }
   if (!$('menu').hidden) { if (k === 'Escape') closeMenu(); return; }
   if (!$('fan').hidden) { if (k === 'Escape') closeFan(); return; }
-  if (k === 'Escape' && !$('guide').hidden) { tipTo(TIPS); return; }
+  if (k === 'Escape' && !cur && !$('guide').hidden) { tipTo(TIPS); return; }
   if (cur) {
     if (k === 'Escape') go(null);
-    else if (k === 'ArrowRight' || k === 'ArrowLeft') { const n = view + (k === 'ArrowRight' ? 1 : -1); if (n >= 0 && n < views.length) show(n); }
+    else if (k === 'ArrowRight' || k === 'ArrowLeft') { const n = view + (k === 'ArrowRight' ? 1 : -1); if (n >= 0 && n < views.length) turnTo(n); }
     else if (k === '+' || k === '=') zoomTo(Z.s * 1.5);
     else if (k === '-') zoomTo(Z.s / 1.5);
     else return;
     e.preventDefault(); return;
   }
-  if (k === 'ArrowRight') { tried(1); setAside(inBox()[0]?.id); }
+  if (k === 'ArrowRight') { tried(DRAG); setAside(inBox()[0]?.id); }
   else if (k === 'ArrowLeft') bringBack(pile.at(-1));
   else if (k === 'Enter' && document.activeElement === document.body && inBox()[0]) go(inBox()[0].id);
   else return;
@@ -898,11 +947,11 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement
 document.fonts?.ready.then(() => { layout(); guide(); });
 const first = hash();
 if (first) { // a link straight to one letter
-  shownHash = first; $('reader').hidden = false; $('home').inert = true; setItem(byId.get(first));
+  shownHash = first; $('reader').hidden = false; $('home').inert = true; setItem(byId.get(first)); guide();
 }
 let rt;
 const relayout = () => { clearTimeout(rt); rt = setTimeout(() => {
-  document.documentElement.classList.add('still'); layout(); captions(); guide(); if (cur) { if (typedFor !== small()) { typed(); typedTo(view); } fit(); } if (!$('fan').hidden) drawFan();
+  document.documentElement.classList.add('still'); layout(); captions(); if (cur) { if (typedFor !== small()) { typed(); typedTo(view); } fit(); } if (!$('fan').hidden) drawFan(); guide();
   void layer.offsetWidth; document.documentElement.classList.remove('still');
 }, 60); };
 addEventListener('resize', relayout);

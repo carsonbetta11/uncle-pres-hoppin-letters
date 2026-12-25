@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2a1a10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='6' width='28' height='20' rx='2' fill='%23d6bc8f'/%3E%3Cpath d='M2 7l14 12L30 7' fill='none' stroke='%235a4020' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=06a41b73">
+<link rel="stylesheet" href="css/style.css?v=d52c8d2d">
 </head>
 <body>
 <div id="home">
@@ -30,14 +30,6 @@
       <h2 id="capDate"></h2>
       <p id="capWhat"></p>
     </section>
-  </div>
-  <div id="guide" role="group" aria-label="How to use this site" hidden>
-    <div id="spot" aria-hidden="true"></div>
-    <div id="tip">
-      <i id="tipArrow" aria-hidden="true"></i>
-      <p id="tipText" aria-live="polite"></p><p id="tipMore"></p>
-      <div id="tipBar"><span id="tipCount"></span><button id="tipSkip">Skip</button><button id="tipNext">Next</button></div>
-    </div>
   </div>
 </div>
 
@@ -83,6 +75,15 @@
 
 <div id="opener" hidden aria-hidden="true"></div>
 
+<div id="guide" role="group" aria-label="How to use this site" hidden>
+  <div id="spot" aria-hidden="true"></div>
+  <div id="tip" tabindex="-1">
+    <i id="tipArrow" aria-hidden="true"></i>
+    <p id="tipText" aria-live="polite"></p><p id="tipMore"></p>
+    <div id="tipBar"><span id="tipCount"></span><button id="tipSkip">Skip</button></div>
+  </div>
+</div>
+
 <div id="scrim" hidden></div>
 <nav id="menu" aria-label="Timeline" hidden>
   <div class="menuTop"><div><h2>Timeline</h2><button id="viewAll">View all with envelopes</button></div><button id="menuClose" class="icon" aria-label="Close the timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
@@ -106,6 +107,6 @@
   <svg data-icon="telegram" viewBox="0 0 24 24" role="img" aria-label="Telegram"><rect x="3" y="5.5" width="18" height="13" rx="1"/><path d="M6 9.200h7M6 12.200h12M6 15.200h9"/></svg>
 </template>
 <script src="data/letters.js?v=305aa8fd"></script>
-<script src="js/app.js?v=0479906f"></script>
+<script src="js/app.js?v=1b8e9c18"></script>
 </body>
 </html>
