@@ -112,9 +112,6 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #sheetImg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none;border-radius:2px}
 #sheetImg.turn{animation:turn .28s ease-out}
 @keyframes turn{from{opacity:0;translate:var(--from,30px) 0}}
-#zoom{position:absolute;right:10px;bottom:10px;display:flex;border-radius:24px;background:#14181fdd;box-shadow:0 2px 8px #0006}
-#zoom button{width:48px;height:48px;display:grid;place-items:center}
-#zoom button:disabled{opacity:.35;cursor:default}
 #pages{display:flex;gap:8px;max-width:100%;overflow-x:auto;padding:10px 4px;flex:none}
 #pages button{flex:none;position:relative;padding:0 0 22px;min-width:52px;font-size:13px;color:#d9d7d0}
 #pages img{display:block;height:46px;width:auto;max-width:84px;margin:auto;border-radius:2px;opacity:.72}
@@ -125,6 +122,7 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #typed h3{font:600 15px/1.4 var(--sans);color:var(--soft);margin:0 0 14px}
 #typed p{font:18px/1.72 var(--serif);max-width:34em;margin:0 0 1em;white-space:pre-line;overflow-wrap:break-word}
 #typed mark{background:#fbe6a8;color:inherit;padding:0 .15em;border-radius:3px}
+#typed .note{font:15px/1.5 var(--sans);color:var(--soft)}
 #typed .hit{background:#ffd23f;padding:0}
 #typed .hit.now{background:#ff9f1c;box-shadow:0 0 0 3px #ff9f1c}
 #typed i{color:var(--soft)}
@@ -136,6 +134,11 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #rBar #rNext{justify-self:end}
 #rBar #rPrev{justify-self:start}
 #rBar #rType{background:var(--light);color:#1d222b;font-weight:650;padding:0 20px;justify-content:center;min-width:196px}
+/* Zoom buttons only for a mouse, in the bar so that they never cover the letter. Fingers pinch or double tap. */
+#rMid{display:flex;align-items:center;gap:10px}
+#zoom{display:none;border-radius:24px;background:#2b2f35}
+#rBar #zoom button{width:48px;padding:0;justify-content:center}
+@media(hover:hover) and (pointer:fine) and (min-width:560px){#zoom{display:flex}}
 
 /* Phones: one column, transcription underneath */
 @media(max-width:699px){

@@ -181,10 +181,10 @@ function guide() {
   const both = { x: Math.min(rim.x, heap.x), y: Math.min(rim.y, heap.y) }; both.w = Math.max(rim.x + rim.w, heap.x + heap.w) - both.x; both.h = Math.max(rim.y + rim.h, heap.y + heap.h) - both.y;
   const m = $('menuBtn').getBoundingClientRect();
   const [text, more, at] = [
-    [`${tapWord()} the letter once to open it.`, '', rim],
+    [`${tapWord()} the letter once to open it.`, 'When you close it, it goes back in the box.', rim],
     fine.matches ? ['Drag the letter to the pile, or press the right arrow key, to see the next one.', 'Drag a letter back to the box, or press the left arrow key, to return it.', both]
       : ['Drag the letter to the pile to see the next one.', 'Drag a letter from the pile to put it back in the box.', both],
-    [`${tapWord()} the pile to see every letter in it.`, pile.length ? '' : 'It is empty now. Letters go there after you read or move them.', heap],
+    [`${tapWord()} the pile to see every letter in it.`, pile.length ? '' : 'It is empty now. Only letters that you drag there go on it.', heap],
     [`${tapWord()} the menu for the timeline, a list of every letter by date.`, `${tapWord()} Help to see these tips again.`, { x: m.x, y: m.y, w: m.width, h: m.height }],
   ][tip];
   $('tipText').textContent = text; $('tipMore').textContent = more;
@@ -319,7 +319,7 @@ function buildList() {
 }
 function listState() {
   rows.forEach(([b, sub], id) => {
-    const it = byId.get(id), s = [it.location?.place ? place(it) : '', opened.has(id) ? 'Opened' : pile.includes(id) ? 'Set aside' : ''].filter(Boolean);
+    const it = byId.get(id), s = [it.location?.place ? place(it) : '', opened.has(id) && 'Opened', pile.includes(id) && 'On the pile'].filter(Boolean);
     sub.textContent = s.join(' · '); b.setAttribute('aria-current', String(cur?.id === id));
   });
 }
@@ -343,7 +343,7 @@ $('scrim').onclick = () => { closeMenu(); closeFind(); };
 
 /* ---------- Search: every word typed must be somewhere in the letter ---------- */
 const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'").toLowerCase();
-const plain = t => (t || '').normalize('NFC').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
+const plain = t => (t || '').normalize('NFC').replace(/\s*\{\{.+?\}\}/g, '').replace(/\[\[|\]\]/g, '').replace(/\s+/g, ' ').trim();
 let shelf = null;
 const spotWord = (f, w, k = 0) => { for (;;) { const at = f.indexOf(w, k); if (at < 1 || !/[a-z0-9]/.test(f[at - 1]) || !/[a-z0-9]/.test(w[0])) return at; k = at + 1; } }; // "arm" finds arm and army, not warm
 // Each page with writing on it, and where setItem() puts it among the views.
@@ -513,7 +513,7 @@ $('zOut').onclick = () => zoomTo(Z.s / 1.5);
 // Mouse and trackpad
 let pan = null;
 sheet.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' || e.button || e.target.closest('#zoom')) return;
+  if (e.pointerType !== 'mouse' || e.button) return;
   pan = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, moved: false }; sheet.setPointerCapture(e.pointerId);
 });
 sheet.addEventListener('pointermove', e => {
@@ -541,7 +541,6 @@ sheet.addEventListener('gesturechange', e => { e.preventDefault(); if (!touch) z
 let touch = null, lastTap = 0;
 const spanOf = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 sheet.addEventListener('touchstart', e => {
-  if (e.target.closest('#zoom')) return;
   const t = e.touches;
   if (t.length === 2) {
     e.preventDefault();
@@ -583,8 +582,9 @@ function typed() {
   if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
   else for (const para of v.text.split(/\n\s*\n/)) {
     const p = el('p', null);
-    for (const bit of para.split(/(\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
-      if (bit.startsWith('[[')) { seen.add('q'); p.appendChild(el('mark', null, ...text(bit.slice(2, -2)))); }
+    for (const bit of para.split(/(\{\{.+?\}\}|\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
+      if (bit.startsWith('{{')) p.appendChild(el('span', { className: 'note', textContent: `[Note: ${bit.slice(2, -2)}]` })); // ours, not the writer's
+      else if (bit.startsWith('[[')) { seen.add('q'); p.appendChild(el('mark', null, ...text(bit.slice(2, -2)))); }
       else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.appendChild(el('i', { textContent: bit })); }
       else add(p, text(bit));
     }
@@ -630,7 +630,6 @@ async function go(id, from, found = null) {
   if (cur === it) { if (found) { seek = found; seekIt(); } return; }
   tried(0); seek = found;
   if (cur) { // reading straight through: no envelope in between
-    if (!pile.includes(cur.id)) pile.push(cur.id);
     $('reader').style.opacity = ''; $('opener').hidden = true; cards.forEach(c => { c.style.opacity = ''; });
     setHash(id); setItem(it); redraw(); $('rMain').scrollTop = 0; seekIt();
     if (!calm.matches) simg.animate([{ opacity: 0, translate: '0 24px' }, {}], { duration: 260, easing: 'ease-out' });
@@ -655,19 +654,19 @@ async function go(id, from, found = null) {
 function closeReader() {
   seek = null;
   const it = cur, r = simg.getBoundingClientRect(); cur = null;
-  const top = inBox()[0]; if (!pile.includes(it.id)) pile.push(it.id);
   save(); setHash(null);
   $('reader').hidden = true; $('reader').style.opacity = ''; $('home').inert = false; $('opener').hidden = true;
   document.documentElement.classList.add('still'); redraw(); void layer.offsetWidth; document.documentElement.classList.remove('still');
   const c = cards.get(it.id); c.style.opacity = '';
   if (returnTo !== null) { const y = returnTo; returnTo = null; spread(true); $('fanScroll').scrollTop = y; return; }
-  if (!calm.matches) { // the letter drops back toward the pile
+  const top = c.classList.contains('live'); // on top of the box or of the pile
+  if (top && !calm.matches) { // the letter drops back to where it was
     const k = r.width / it.cw;
     c.style.zIndex = 250;
     c.animate([{ transform: `translate3d(${r.left + r.width / 2 - it.cw / 2}px,${clamp(r.top + r.height / 2, 0, innerHeight) - it.ch / 2}px,0) rotate(0deg) scale(${clamp(k, .5, 2.2)})`, opacity: .3 }, { opacity: 1, offset: .3 }, { transform: c.style.transform }],
       { duration: 460, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished.then(place3, () => {});
   }
-  const next = inBox()[0]; (next && next !== top ? cards.get(next.id) : top ? cards.get(top.id) : cards.get(pile.at(-1)))?.focus({ preventScroll: true });
+  (top ? c : cards.get(inBox()[0]?.id ?? pile.at(-1)))?.focus({ preventScroll: true });
 }
 
 /* ---------- The letter coming out of its envelope ----------
@@ -816,7 +815,7 @@ async function unwrap(it, from, fast, stale) {
     $('reader').style.opacity = '';
     if (skipped) return;
     // the page is already exactly in place, so only the words around it fade in
-    const around = [$('rTop'), $('rBar'), $('pages'), $('rPlace'), $('zoom'), $('typed')];
+    const around = [$('rTop'), $('rBar'), $('pages'), $('rPlace'), $('typed')];
     around.forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 }));
   }
 }
