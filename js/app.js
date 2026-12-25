@@ -44,14 +44,14 @@ const under = it => it.type === 'clipping' && !it.location?.place ? kind(it) : p
 
 /* ---------- What each visitor has done, kept in their own browser ---------- */
 const KEY = 'letter-box-1';
-let pile = [], opened = new Set(), tip = 0, typedOn = false;
+let pile = [], opened = new Set(), tip = 0;
 try {
   const s = JSON.parse(localStorage.getItem(KEY)) || {};
   pile = [...new Set(s.pile || [])].filter(id => byId.has(id));
   opened = new Set((s.opened || []).filter(id => byId.has(id)));
-  tip = s.tip || 0; typedOn = !!s.typedOn;
+  tip = s.tip || 0;
 } catch { /* private browsing: start fresh */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], tip, typedOn })); } catch { /* fine */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pile, opened: [...opened], tip })); } catch { /* fine */ } };
 const inBox = () => items.filter(it => !pile.includes(it.id));
 
 /* ---------- The table ---------- */
@@ -62,6 +62,7 @@ const spots = {};
 const cards = new Map(items.map(it => {
   const b = el('button', { className: 'card', tabIndex: -1 });
   b.appendChild(el('img', { alt: '', draggable: false }));
+  if (face(it).cut) b.appendChild(el('img', { className: 'lift', alt: '', draggable: false })); // only its shadow shows, while the paper is in the air
   b.dataset.id = it.id; b.classList.toggle('cut', !!face(it).cut); b.classList.toggle('folded', !!it.fullSheet);
   layer.appendChild(b);
   return [it.id, b];
@@ -146,6 +147,7 @@ function live(c, it, on, label) {
   c.classList.toggle('live', on);
   c.tabIndex = on ? 0 : -1;
   c.setAttribute('aria-hidden', String(!on));
+  const lift = on && c.querySelector('.lift'); if (lift && !lift.getAttribute('src')) lift.src = face(it).small;
   if (on) c.setAttribute('aria-label', label); else c.classList.remove('nudge');
 }
 
@@ -157,17 +159,19 @@ function captions() {
 }
 const redraw = () => { place3(); captions(); listState(); guide(); };
 
-function fly(c) {
-  c.classList.add('fly'); c.style.zIndex = 250; clearTimeout(c.t);
-  c.t = setTimeout(() => { c.classList.remove('fly'); if (!c.classList.contains('held')) redraw(); }, calm.matches ? 10 : 430);
+// The move itself is the transition in style.css. A card let go by hand settles from where it is; any other hops across.
+const LAND = 340; // the same as --land in style.css
+function fly(c, thrown) {
+  c.classList.toggle('hop', !thrown); c.style.zIndex = 250; clearTimeout(c.t);
+  c.t = setTimeout(() => { c.classList.remove('hop'); if (!c.classList.contains('held')) redraw(); }, calm.matches ? 10 : LAND);
 }
-function setAside(id) {
+function setAside(id, thrown) {
   if (!id || pile.includes(id)) return;
-  pile.push(id); save(); redraw(); fly(cards.get(id));
+  pile.push(id); save(); redraw(); fly(cards.get(id), thrown);
 }
-function bringBack(id) {
+function bringBack(id, thrown) {
   if (!pile.includes(id)) return;
-  pile = pile.filter(p => p !== id); save(); redraw(); fly(cards.get(id));
+  pile = pile.filter(p => p !== id); save(); redraw(); fly(cards.get(id), thrown);
 }
 function refill() { pile = []; save(); redraw(); }
 
@@ -227,7 +231,7 @@ layer.addEventListener('pointerdown', e => {
 layer.addEventListener('pointermove', e => {
   const d = drag; if (!d || e.pointerId !== d.id) return;
   d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
-  if (!d.moved && Math.hypot(d.dx, d.dy) > 9) { d.moved = true; d.c.classList.add('held', 'up'); d.c.style.zIndex = 260; clearTimeout(d.c.t); }
+  if (!d.moved && Math.hypot(d.dx, d.dy) > 9) { d.moved = true; d.c.classList.remove('hop', 'rest'); d.c.classList.add('held', 'up'); d.c.style.zIndex = 260; clearTimeout(d.c.t); }
   if (!d.moved) return;
   d.trail.push([e.timeStamp, e.clientX, e.clientY]); if (d.trail.length > 6) d.trail.shift();
   const it = d.it;
@@ -237,6 +241,7 @@ function drop(e) {
   const d = drag; if (!d || e.pointerId !== d.id) return;
   drag = null; d.c.classList.remove('held', 'up');
   if (!d.moved) return;
+  d.c.classList.add('rest'); // stay down under the mouse until it moves off
   d.c.skip = true; setTimeout(() => { d.c.skip = false; }, 60);
   const [t0, x0, y0] = d.trail[0], dt = Math.max(1, e.timeStamp - t0);
   const speed = Math.hypot(e.clientX - x0, e.clientY - y0) / dt, dist = Math.hypot(d.dx, d.dy);
@@ -244,8 +249,9 @@ function drop(e) {
   void d.c.offsetWidth; // let the transition start from where the finger left it
   if (!away) return redraw();
   tried(1);
-  pile.includes(d.it.id) ? bringBack(d.it.id) : setAside(d.it.id);
+  pile.includes(d.it.id) ? bringBack(d.it.id, true) : setAside(d.it.id, true);
 }
+cards.forEach(c => c.addEventListener('pointerleave', () => { if (!c.classList.contains('held')) c.classList.remove('rest'); }));
 layer.addEventListener('pointerup', drop);
 layer.addEventListener('pointercancel', drop);
 layer.addEventListener('click', e => {
@@ -259,7 +265,7 @@ function spread(all = false) {
   if (!all && !pile.length) return;
   if (!all) tried(2);
   fanAll = all; lastFocus = document.activeElement;
-  $('fanTitle').textContent = all ? 'All letters' : 'The pile'; $('fanAll').hidden = all;
+  $('fanTitle').textContent = all ? 'All letters' : 'The pile'; $('fanTitle').hidden = !all; $('fanAll').hidden = all; // the pile's name is only read aloud
   $('fan').hidden = false; $('home').inert = true; guide();
   drawFan(true); $('fanScroll').scrollTop = 0; $('fanClose').focus({ preventScroll: true });
 }
@@ -584,12 +590,9 @@ sheet.addEventListener('touchcancel', () => { touch = null; });
 const flows = () => cur.pages.length > 1 && view < cur.pages.length && !['envelope', 'photo'].includes(cur.type);
 let typedFor = null, typedAt = 0; // the layout the words were set for, and where we last scrolled them to
 function typed() {
-  const box = $('typed'), btn = $('rType'), on = typedOn || !!seek;
+  const box = $('typed');
   const text = t => seek ? marked(t, seek.words, 'hit') : [t];
-  btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = on ? 'Hide transcription' : 'Show transcription';
   typedFor = small();
-  box.hidden = !on; if (!on) return;
   const all = flows(), list = !all ? [view] : cur.pages.map((_, n) => n).filter(n => !small() || n >= view), seen = new Set();
   const parts = list.map(n => {
     const v = views[n], kids = [];
@@ -633,10 +636,10 @@ function toHit() {
   hits.forEach(x => x.classList.toggle('now', x === h));
   h.scrollIntoView({ block: 'center' }); typedAt = $('typed').scrollTop;
 }
+// The words are always there: beside the photo, or under it on a phone, where this button goes down to them.
 $('rType').onclick = () => {
-  typedOn = !(typedOn || seek); seek = null; save(); const z = { ...Z }; typed(); typedTo(view);
-  if (!small()) fit(); else if (z.s > 1.01) paint();
-  if (typedOn && small()) requestAnimationFrame(() => $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }));
+  $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' });
+  $('typed').focus({ preventScroll: true });
 };
 $('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); };
 $('rClose').onclick = () => go(null);
