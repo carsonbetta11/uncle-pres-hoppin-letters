@@ -7,6 +7,8 @@
     "confidence": "probable",
     "why": "He says only that he is in \"a swell country\" with rainbow trout and so many deer that they count as vermin. The 8th Marines had reached Wellington, New Zealand, from Guadalcanal two weeks earlier, on February 16, and were based near Paekakariki."
   },
-  "folds": 0,
+  "folds": 1,
+  "foldBase": 0,
+  "foldOut": true,
   "fullSheet": true
 }

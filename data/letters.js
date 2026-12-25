@@ -262,6 +262,7 @@ window.BOX = {
     "tone": "#d5cbb6",
     "cut": true
    },
+   "size": 0.5,
    "insideText": "The card can be seen inside: \"Announcing the arrival of\"",
    "envelopeText": "Nothing is written on the envelope."
   },
@@ -278,7 +279,7 @@ window.BOX = {
    },
    "opens": "flap",
    "flap": {},
-   "folds": 0,
+   "folds": 1,
    "sample": false,
    "pages": [
     {
@@ -300,6 +301,8 @@ window.BOX = {
      "text": "You soon get so that you can judge where each shell is going to land, but that isn't much help as then you are just as scared at the next one. The last night we were there we were shelled from three directions at once. That was no fun at all particularly since I had the only phone and had to keep making calls during the confusion. Later we were in another spot where we were being sniped at continually. I would hear fifteen or twenty bullets hiss by every little while, but we would often go for a week at a time without a casualty even though the men got so they would stand up and talk in plain sight and not more than a couple of hundred yards from the enemy. If the Japs had been good shots, the story would have been much grimmer.\n\nThe enemy was not the worst of our trouble though, as living conditions were tough. Much of the time I had only a poncho, so every time it rained I got wet and often slept in a fox hole with an inch of water in it. The mosquitoes were also bad and our food was not everything that could be desired. If I never see another piece of Spam I'll be content. All of this sounds much worse than it actually was, as it is quite remarkable how you can get used to most anything.\n\nWe are now in a swell country where there is plenty of good food to eat, movies, cities, etc. All of the people here are very nice to us and really appreciate all that we and the U.S. are doing. The hunting and fishing here is marvelous and four to ten pound rainbows considered ordinary fish. The deer hunting is also fine as deer are considered vermin, and to shoot four or five at a time is the usual thing. I haven't been out much yet but will probably get the chance. Wendy would love it here as all hunting and fishing is quite nearby.\n\nAs you can see this is quite a long letter and I would appreciate it if Dad would copy it so that all the family can read it. I'd also like Guy to see it and a copy of the above paragraphs sent to Mr. C. W. Rahner, Ordinary Disability Claim Dept. at the Prudential.\n\nPlease note my new address and I'll cable any changes. As a matter of fact I shall try to cable often anyway. I'm sorry to hear of all the rationing at home and hope everything will improve when things gets squared away. The Readers' Digest has started to come and is swell. I would also like subscriptions to Time, Life, Colliers and Saturday Even. Post. There is no need to worry about me for the next couple of months as I'm in a good safe place now.\n\nI have enjoyed hearing from everyone and hope you all keep writing. I am glad you keep mentioning Moppie as you know my concern about him. What with meat rationing I suppose he is a bit difficult to take care of.\n\nGive my best to all. I'll try to write them soon.\n\nAll my love,\n\nPres.\n\n1st Lt. Henry P. Hoppin"
     }
    ],
+   "foldOut": true,
+   "foldBase": 0,
    "fullSheet": true,
    "envelopeText": ""
   },
@@ -1122,7 +1125,7 @@ window.BOX = {
    },
    "opens": "flap",
    "flap": {},
-   "folds": 0,
+   "folds": 1,
    "sample": false,
    "pages": [
     {
@@ -1135,6 +1138,8 @@ window.BOX = {
      "text": "U. S. Naval Hospital: Navy number 10, c/o FPO, San Francisco California.\n\n4th September 1944\n\nDear Mother and Dad:\n\nAs you can see from the address I am no longer on Saipan and am in a far nicer place. I am not wounded or anything so there is no need for you to worry about me at all.\n\nI do not know how long I will be here but I hope you will write me as soon as you can as I have not heard from you for a long time.\n\nI hope you have enjoyed a pleasant summer and that the children were not too much for you. I may see you sometime in th[[e]] not too distant future but that remains to be seen.\n\nAll my love,\n\nPres.\n\n( Through Mrs. Clow of the Red Cross I learn that Pres is in a fine hospital near Honolulu, with a magnificent setting, and a most modern equipped hospital. Donald MacMartin is home here from there with some odd fever, and Miss Little a nurse who was in Honolulu visited Number 10. It is at a place \"Aeiaei\" as near as I could get the spelling.) Dad.\n\nPres. probably has a return of malaria or one of those tropical fevers.\n\nI wrote him at once. Have written him every week, but his address has changed so often his mail has not caught up with him. Dad"
     }
    ],
+   "foldOut": true,
+   "foldBase": 0,
    "fullSheet": true,
    "envelopeText": ""
   },

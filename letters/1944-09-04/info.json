@@ -7,6 +7,8 @@
     "confidence": "confirmed",
     "why": "His address is U.S. Naval Hospital, Navy Number 10, which was the Navy's number for the hospital at Aiea, above Pearl Harbor. His father's note says the same: near Honolulu, at a place that sounded like \"Aeiaei\"."
   },
-  "folds": 0,
+  "folds": 1,
+  "foldBase": 0,
+  "foldOut": true,
   "fullSheet": true
 }

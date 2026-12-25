@@ -62,7 +62,7 @@ const spots = {};
 const cards = new Map(items.map(it => {
   const b = el('button', { className: 'card', tabIndex: -1 });
   b.appendChild(el('img', { alt: '', draggable: false }));
-  b.dataset.id = it.id; b.classList.toggle('cut', !!face(it).cut);
+  b.dataset.id = it.id; b.classList.toggle('cut', !!face(it).cut); b.classList.toggle('folded', !!it.fullSheet);
   layer.appendChild(b);
   return [it.id, b];
 }));
@@ -107,8 +107,9 @@ function layout() {
   Object.assign($('pileSpot').style, { left: pcx - pw / 2 + 'px', top: pcy - pw * .28 + 'px', width: pw + 'px', height: pw * .56 + 'px' });
   Object.assign($('caption').style, { left: wide ? cx - Math.max(rimW / 2, 170) + 'px' : '12px', width: wide ? Math.max(rimW, low ? Math.min(620, W * .72) : 340) + 'px' : W - 24 + 'px', top: spots.capTop + 'px' });
   for (const it of items) {
-    const f = face(it), s = Math.min(spots.box.w / f.w, spots.box.h / f.h), c = cards.get(it.id);
-    it.cw = f.w * s; it.ch = f.h * s;
+    const f = face(it), c = cards.get(it.id), h = it.fullSheet ? f.h / 2 : f.h; // a full sheet lies folded in half
+    const s = it.fullSheet ? Math.min(o.w * .97 / f.w, o.h * .96 / h) : Math.min(spots.box.w / f.w, spots.box.h / f.h) * (it.size || 1);
+    it.cw = f.w * s; it.ch = h * s;
     c.style.width = it.cw + 'px'; c.style.height = it.ch + 'px';
   }
   place3();
@@ -117,6 +118,7 @@ function layout() {
 const put = (c, it, x, y, s, r) => { c.style.transform = `translate3d(${x - it.cw / 2}px,${y - it.ch / 2}px,0) rotate(${r}deg) scale(${s})`; Object.assign(it, { x, y, s, r }); };
 const need = (c, it) => { const img = c.firstChild; if (!img.getAttribute('src')) img.src = face(it).small; };
 
+const SHEET = 1.3; // a typed sheet is 8.5 inches wide, his envelopes about 6.5
 // Where every card lies: in the box, oldest on top, or on the pile, last set aside on top.
 function place3() {
   const box = inBox(), B = spots.box, P = spots.pile;
@@ -128,12 +130,14 @@ function place3() {
     put(c, it, B.x + rnd(it.i, 1) * B.w * .017, B.y + rnd(it.i, 2) * B.h * .03, 1 - deep * .0035, n || it.i ? rnd(it.i, 3) * 1.7 : -.6);
     live(c, it, n === 0, `${kind(it)}, ${niceDate(it)}. ${it.subject}. Open`);
   });
+  const left = spots.wide ? spots.rim.x + spots.rim.w : 0; // a full sheet stays between the box and the edge of the screen
   pile.forEach((id, n) => {
-    const it = byId.get(id), c = cards.get(id), fromTop = pile.length - 1 - n, big = it.fullSheet, s = big ? Math.max(1, Math.min(P.w / it.cw, P.sheet / it.ch) * .96) : 1;
+    const it = byId.get(id), c = cards.get(id), fromTop = pile.length - 1 - n, big = it.fullSheet, s = big ? Math.max(1, Math.min(spots.box.w * SHEET / it.cw, (spots.W - left - 22) / (it.cw * 1.02), P.sheet / it.ch)) : 1;
+    const half = it.cw * s * .51 + 6, px = P.x + rnd(it.i, 4) * P.w * .05;
     c.style.zIndex = 100 + n;
     c.style.visibility = fromTop < 8 ? '' : 'hidden';
     if (fromTop < 9) need(c, it);
-    put(c, it, P.x + rnd(it.i, 4) * P.w * .05, P.y + rnd(it.i, 5) * P.w * .035 + (!spots.wide ? Math.max(0, it.ch * s / 2 + 10 - (P.y - P.top)) : 0), s, rnd(it.i, 6) * (big ? 3 : 8));
+    put(c, it, big ? clamp(px, left + half, Math.max(left + half, spots.W - half)) : px, P.y + rnd(it.i, 5) * P.w * .035 + (!spots.wide ? Math.max(0, it.ch * s / 2 + 10 - (P.y - P.top)) : 0), s, rnd(it.i, 6) * (big ? 1.6 : 8));
     live(c, it, fromTop === 0, `Pile of ${pile.length}. View the letters in the pile`);
   });
   $('shade').style.zIndex = 70;
@@ -461,7 +465,7 @@ function setItem(it) {
   opened.add(it.id); save(); listState();
   show(0, true);
 }
-function show(n, still) {
+function photo(n, still) {
   n = clamp(n, 0, views.length - 1);
   const dir = n < view ? -1 : 1; view = n;
   const v = views[n], want = v.src;
@@ -472,8 +476,11 @@ function show(n, still) {
   big.decode().then(() => { if (cur && views[view].src === want) simg.src = want; }).catch(() => {});
   simg.classList.remove('turn');
   if (!still) { void simg.offsetWidth; simg.style.setProperty('--from', dir * 30 + 'px'); simg.classList.add('turn'); }
-  fit(); typed();
-  $('typed').scrollTop = 0; if (!still && small()) $('rMain').scrollTop = 0;
+  fit();
+}
+function show(n, still) {
+  photo(n, still); typed(); typedTo(view);
+  if (!still && small()) $('rMain').scrollTop = 0;
 }
 function fit() {
   if (!cur) return;
@@ -572,37 +579,66 @@ sheet.addEventListener('touchend', e => {
 sheet.addEventListener('touchcancel', () => { touch = null; });
 
 // The typed words. Written as text, never as HTML, so nothing in a transcription can break the page.
+// A letter of several pages is one long read. Beside the photo, the photo follows along; on a phone, each next page has
+// its photo above its words. Envelopes, and the back of a photograph, stay on their own.
+const flows = () => cur.pages.length > 1 && view < cur.pages.length && !['envelope', 'photo'].includes(cur.type);
+let typedFor = null, typedAt = 0; // the layout the words were set for, and where we last scrolled them to
 function typed() {
-  const box = $('typed'), v = views[view], btn = $('rType'), on = typedOn || !!seek;
+  const box = $('typed'), btn = $('rType'), on = typedOn || !!seek;
   const text = t => seek ? marked(t, seek.words, 'hit') : [t];
   btn.setAttribute('aria-pressed', String(on));
   btn.textContent = on ? 'Hide transcription' : 'Show transcription';
+  typedFor = small();
   box.hidden = !on; if (!on) return;
-  const kids = [el('h3', { textContent: v.name })], seen = new Set();
-  if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
-  else for (const para of v.text.split(/\n\s*\n/)) {
-    const p = el('p', null);
-    for (const bit of para.split(/(\{\{.+?\}\}|\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
-      if (bit.startsWith('{{')) p.appendChild(el('span', { className: 'note', textContent: `[Note: ${bit.slice(2, -2)}]` })); // ours, not the writer's
-      else if (bit.startsWith('[[')) { seen.add('q'); p.appendChild(el('mark', null, ...text(bit.slice(2, -2)))); }
-      else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.appendChild(el('i', { textContent: bit })); }
-      else add(p, text(bit));
+  const all = flows(), list = !all ? [view] : cur.pages.map((_, n) => n).filter(n => !small() || n >= view), seen = new Set();
+  const parts = list.map(n => {
+    const v = views[n], kids = [];
+    if (small() && n !== view) {
+      const pic = el('img', { src: v.src, alt: '', loading: 'lazy' }); pic.style.aspectRatio = `${v.w} / ${v.h}`;
+      const b = el('button', { className: 'next', ariaLabel: `${v.name}. Open it to zoom in` }, pic); b.onclick = () => show(n); kids.push(b);
     }
-    kids.push(p);
-  }
+    kids.push(el('h3', { textContent: v.name }));
+    if (!v.text) kids.push(el('p', { textContent: v.blank || 'This page has not been typed out yet.' }));
+    else for (const para of v.text.split(/\n\s*\n/)) {
+      const p = el('p', null);
+      for (const bit of para.split(/(\{\{.+?\}\}|\[\[.+?\]\]|\[illegible\]|\[censored\])/)) {
+        if (bit.startsWith('{{')) p.appendChild(el('span', { className: 'note', textContent: `[Note: ${bit.slice(2, -2)}]` })); // ours, not the writer's
+        else if (bit.startsWith('[[')) { seen.add('q'); p.appendChild(el('mark', null, ...text(bit.slice(2, -2)))); }
+        else if (bit === '[illegible]' || bit === '[censored]') { seen.add(bit); p.appendChild(el('i', { textContent: bit })); }
+        else add(p, text(bit));
+      }
+      kids.push(p);
+    }
+    const part = add(el('section', null), kids); part.dataset.view = n; return part;
+  });
   const key = [seen.has('q') && 'A highlighted word with a question mark is our best guess.', seen.has('[illegible]') && '[illegible] marks a word we could not read.', seen.has('[censored]') && '[censored] marks words that were cut out or blacked out.'].filter(Boolean);
-  if (key.length) kids.push(el('p', { className: 'key', textContent: key.join(' ') }));
-  fill(box, kids);
+  if (key.length) parts.push(el('p', { className: 'key', textContent: key.join(' ') }));
+  fill(box, parts);
 }
+const sections = () => [...$('typed').querySelectorAll('section')];
+function typedTo(n) { // beside the photo: bring the words of this page to the top
+  const box = $('typed'), part = sections().find(q => +q.dataset.view === n), first = sections()[0];
+  box.scrollTop = part && part !== first && !small() ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - 18 : 0;
+  typedAt = box.scrollTop;
+}
+$('typed').addEventListener('scroll', () => {
+  const box = $('typed');
+  if (!cur || small() || !flows() || Math.abs(box.scrollTop - typedAt) < 2) return; // ours, not the reader's
+  typedAt = -9;
+  const r = box.getBoundingClientRect(), line = r.top + r.height * .4, parts = sections();
+  const end = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+  const part = end ? parts.at(-1) : parts.filter(q => q.getBoundingClientRect().top <= line).at(-1) || parts[0];
+  if (+part.dataset.view !== view) photo(+part.dataset.view);
+}, { passive: true });
 // After a search: bring the word that was picked into view.
 function toHit() {
-  const hits = $('typed').querySelectorAll('.hit'), h = seek && hits[Math.min(seek.at, hits.length - 1)];
+  const hits = $('typed').querySelectorAll(`section[data-view="${seek?.view}"] .hit`), h = seek && hits[Math.min(seek.at, hits.length - 1)];
   if (!h) return;
   hits.forEach(x => x.classList.toggle('now', x === h));
-  h.scrollIntoView({ block: 'center' });
+  h.scrollIntoView({ block: 'center' }); typedAt = $('typed').scrollTop;
 }
 $('rType').onclick = () => {
-  typedOn = !(typedOn || seek); seek = null; save(); const z = { ...Z }; typed();
+  typedOn = !(typedOn || seek); seek = null; save(); const z = { ...Z }; typed(); typedTo(view);
   if (!small()) fit(); else if (z.s > 1.01) paint();
   if (typedOn && small()) requestAnimationFrame(() => $('typed').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'start' }));
 };
@@ -714,12 +750,13 @@ async function unwrap(it, from, fast, stale) {
   }));
 
   if (!it.front) { // a loose sheet: lift it straight up
-    const s = from.w / end.width, dy = (.5 - mid) * end.height * s;
+    const s = from.w / end.width, dy = it.fullSheet ? 0 : (.5 - mid) * end.height * s;
+    if (it.fullSheet) panels.filter(q => q.k !== base).forEach(({ p, rev, k }) => { p.style.transform = `${persp} ${turn((k < base ? -1 : 1) * out * 180)}`; rev.style.opacity = 1; });
     letter.style.transform = move(from.x, from.y - dy, s, from.r);
     await Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 1200))]);
     if (stale()) return;
     play(dim, [{ opacity: 0 }, { opacity: 1 }], 520);
-    await play(letter, [{ transform: letter.style.transform }, { transform: 'none' }], 640);
+    await Promise.all([play(letter, [{ transform: letter.style.transform }, { transform: 'none' }], 640), it.fullSheet && unfold(620, 200)]);
     return reveal();
   }
 
@@ -866,7 +903,7 @@ if (first) { // a link straight to one letter
 }
 let rt;
 const relayout = () => { clearTimeout(rt); rt = setTimeout(() => {
-  document.documentElement.classList.add('still'); layout(); captions(); guide(); if (cur) fit(); if (!$('fan').hidden) drawFan();
+  document.documentElement.classList.add('still'); layout(); captions(); guide(); if (cur) { if (typedFor !== small()) { typed(); typedTo(view); } fit(); } if (!$('fan').hidden) drawFan();
   void layer.offsetWidth; document.documentElement.classList.remove('still');
 }, 60); };
 addEventListener('resize', relayout);
