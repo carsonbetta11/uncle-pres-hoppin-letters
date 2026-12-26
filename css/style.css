@@ -56,7 +56,8 @@ h1{font:400 clamp(17px,5.1vw,31px)/1.2 var(--serif);text-wrap:balance}
 #fanAll{min-height:46px;padding:0 18px;border-radius:23px;background:var(--light);color:#2b1c11;font-weight:600;box-shadow:0 2px 6px #0007}
 
 /* The guide: one tip at a time, pointing at the real thing, which still works underneath */
-#guide{position:fixed;inset:0;z-index:60;pointer-events:none}
+#guide{position:fixed;inset:0;z-index:60;pointer-events:none;animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}}
 #spot{position:absolute;border-radius:14px;box-shadow:0 0 0 200vmax #0d0704a6,inset 0 0 0 3px #fbf4e8;transition:all .3s}
 #tip{position:absolute;pointer-events:auto;padding:16px 16px 12px 18px;border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 8px 28px #000a;-webkit-user-select:none;user-select:none}
 #tip:focus{outline:none}

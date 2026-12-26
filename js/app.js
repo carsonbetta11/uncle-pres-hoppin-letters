@@ -167,11 +167,11 @@ function fly(c, thrown) {
 }
 function setAside(id, thrown) {
   if (!id || pile.includes(id)) return;
-  pile.push(id); save(); redraw(); fly(cards.get(id), thrown);
+  pile.push(id); save(); moving(LAND); redraw(); fly(cards.get(id), thrown);
 }
 function bringBack(id, thrown) {
   if (!pile.includes(id)) return;
-  pile = pile.filter(p => p !== id); save(); redraw(); fly(cards.get(id), thrown);
+  pile = pile.filter(p => p !== id); save(); moving(LAND); redraw(); fly(cards.get(id), thrown);
 }
 function refill() { pile = []; save(); redraw(); }
 
@@ -201,11 +201,20 @@ function tipNow() {
   if ((tip === PILE || tip === RETURN) && !pile.length) tip = MENU;
   return tip <= OPEN ? tip : tip <= CLOSE ? OPEN : tip <= RETURN ? PILE : MENU;
 }
-let aimed = '', rolledFrom = 0;
+let aimed = '', shown = -1, coming = -1, comingAt, movingUntil = 0;
+const PAUSE = 400; // between one tip and the next, once whatever was moving has settled
+const moving = ms => { if (!calm.matches) movingUntil = performance.now() + ms; };
 function guide() {
   const now = tipNow(), G = $('guide'), tap = tapWord();
   cards.forEach(c => c.classList.remove('nudge'));
-  G.hidden = now < 0; if (now < 0) { aimed = ''; return; }
+  if (now !== coming) { clearTimeout(comingAt); coming = -1; }
+  if (now < 0) { G.hidden = true; aimed = ''; shown = -1; return; }
+  if (now !== shown) { // a new tip: take the old one away, and leave a pause
+    G.hidden = true; aimed = '';
+    if (coming < 0) { coming = now; comingAt = setTimeout(() => { shown = coming; coming = -1; guide(); }, Math.max(0, movingUntil - performance.now()) + PAUSE); }
+    return;
+  }
+  G.hidden = false;
   const { wide, rim, pile: P } = spots, W = innerWidth, H = innerHeight, M = 12;
   const inside = now !== DRAG && now !== OPEN && now !== PILE && now !== MENU; // over an open letter, the pile or the menu
   G.classList.toggle('inside', inside);
@@ -218,7 +227,6 @@ function guide() {
       const cutOff = $('pages').getBoundingClientRect().bottom + 10 - $('rMain').getBoundingClientRect().bottom;
       if (cutOff > 0) $('rMain').scrollBy({ top: cutOff, behavior: calm.matches ? 'auto' : 'smooth' });
     }
-    rolledFrom = $('rMain').scrollTop;
   }
   const spot = id => { const b = (id.nodeType ? id : $(id)).getBoundingClientRect(), sliding = now === ALL ? $('menu').getBoundingClientRect().x : 0; return { x: b.x - sliding, y: b.y, w: b.width, h: b.height }; };
   const heap = { x: P.x - P.w * .55, y: P.y - P.h * .58, w: P.w * 1.1, h: P.h * 1.16 };
@@ -228,7 +236,7 @@ function guide() {
     [OPEN]: () => [`${tap} the letter once to open it.`, '', rim],
     [BACK]: () => [`${tap} "${views[side].name}" to see ${views[side].name === 'Back' ? 'the back of the envelope' : 'the other side'}.`, '', spot(photo)],
     [FRONT]: () => [`Now ${tap.toLowerCase()} "${views[0].name}" to go back to the ${views[0].name === 'Letter' ? 'letter' : 'start'}.`, '', spot(photo)],
-    [SCROLL]: () => [...roll() - rolledFrom > 40 ? ['Scroll down to read the transcription.', 'Or tap Show Transcription.'] : ['Tap Show Transcription to read the words.', ''], spot('rType')],
+    [SCROLL]: () => [...roll() - $('rMain').scrollTop > 40 ? ['Scroll down to read the transcription.', 'Or tap Show Transcription.'] : ['Tap Show Transcription to read the words.', ''], spot('rType')],
     [NEXT]: () => [`${tap} Next to read the next letter.`, 'Previous takes you back one.', spot('rNext')],
     [CLOSE]: () => [`${tap} the red X to close the letter.`, '', spot('rClose')],
     [PILE]: () => [`${tap} the pile to see every letter in it.`, '', heap],
@@ -258,7 +266,7 @@ function guide() {
 const tipTo = n => { tip = n; save(); guide(); };
 const tried = n => { if (tip === n) { tip = n + 1; save(); } }; // they did what this tip says
 $('tipSkip').onclick = () => { tipTo(TIPS); $(!$('menu').hidden ? 'menuClose' : !$('fan').hidden ? 'fanClose' : cur ? 'rClose' : 'helpBtn').focus({ preventScroll: true }); };
-$('helpBtn').onclick = () => { tipTo(DRAG); $('tip').focus({ preventScroll: true }); };
+$('helpBtn').onclick = () => { shown = DRAG; tipTo(DRAG); $('tip').focus({ preventScroll: true }); };
 
 /* ---------- Tapping, swiping and dragging ---------- */
 let drag = null;
@@ -374,7 +382,7 @@ function listState() {
 }
 let menuFrom = null;
 function openMenu(from) {
-  tried(MENU); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
+  tried(MENU); moving(260); menuFrom = from; listState(); $('menu').hidden = $('scrim').hidden = false; guide();
   $('home').inert = $('reader').inert = true; $('menuBtn').setAttribute('aria-expanded', 'true');
   $('menuClose').focus({ preventScroll: true });
   if (cur) rows.get(cur.id)?.[0].scrollIntoView({ block: 'center' });
@@ -686,18 +694,18 @@ $('rType').onclick = () => {
 // The guide keeps up with the page, and moves on once they have scrolled and stopped.
 let rolling;
 $('rMain').addEventListener('scroll', () => {
-  if ($('guide').hidden || !cur) return;
+  if (!cur) return;
   if (tip === BACK || tip === FRONT) requestAnimationFrame(guide);
   if (tip !== SCROLL) return;
   clearTimeout(rolling);
-  rolling = setTimeout(() => { if (cur && tip === SCROLL && $('rMain').scrollTop - rolledFrom >= Math.max(8, Math.min(120, roll() - rolledFrom - 2))) { tried(SCROLL); guide(); } }, 350);
+  rolling = setTimeout(() => { if (cur && tip === SCROLL && $('rMain').scrollTop >= Math.max(8, Math.min(120, roll() - 2))) { tried(SCROLL); guide(); } }, 350);
 }, { passive: true });
 $('rPlace').onclick = () => { const w = $('rWhy'); w.hidden = !w.hidden; $('rPlace').setAttribute('aria-expanded', String(!w.hidden)); if (!small()) fit(); guide(); };
 $('rClose').onclick = () => go(null);
 // Reading on through the box: the letter you leave goes on the pile, and the one you turn to is on top of the box.
 const step = d => {
   const it = items[cur.i + d], left = cur.id; if (!it) return;
-  if (d > 0) tried(NEXT);
+  moving(260); if (d > 0) tried(NEXT);
   if (d > 0 && !pile.includes(left)) pile.push(left);
   pile = pile.filter(p => p !== it.id); save(); go(it.id);
 };
@@ -745,7 +753,7 @@ async function go(id, from, found = null) {
 }
 function closeReader() {
   seek = null;
-  const it = cur, r = simg.getBoundingClientRect(); cur = null;
+  const it = cur, r = simg.getBoundingClientRect(); cur = null; moving(460);
   save(); setHash(null);
   $('reader').hidden = true; $('reader').style.opacity = ''; $('home').inert = false; $('opener').hidden = true;
   document.documentElement.classList.add('still'); redraw(); void layer.offsetWidth; document.documentElement.classList.remove('still');
