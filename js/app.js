@@ -70,7 +70,8 @@ const cards = new Map(items.map(it => {
 
 function layout() {
   const cs = getComputedStyle($('top')), top = parseFloat(cs.top) || 8;
-  const W = stage.clientWidth, H = stage.clientHeight, b = BOX.box;
+  const credit = $('credit'); credit.hidden = false;
+  const W = stage.clientWidth, b = BOX.box; let H = stage.clientHeight - credit.offsetHeight; // the credit line keeps the bottom edge
   const wide = W > H * 1.05 && W >= 640, low = H < 520;
   const head = top + $('top').offsetHeight + (low ? 0 : 10);
   const rimAR = (b.rim[2] * b.width) / (b.rim[3] * b.height);
@@ -89,7 +90,11 @@ function layout() {
     spots.capTop = cy + rimH / 2 + (low ? 6 : 18) + front;
   } else {
     // Box on top, pile underneath. On short screens the pile runs off the bottom edge.
-    rimW = Math.min(W * .94, 640, (H - head - capH - 170) * rimAR / (1 + (b.front || 0) * rimAR));
+    const most = h => Math.min(W * .94, 640, (h - head - capH - 170) * rimAR / (1 + (b.front || 0) * rimAR));
+    // To keep the pile off the credit line the box may shrink a little. If that is not enough, the line is only in the menu.
+    const clear = (H - head - capH - 24) / (1 / rimAR + (b.front || 0) + .62);
+    if (clear >= most(H) * .8) rimW = Math.min(most(H), clear);
+    else { credit.hidden = true; H = stage.clientHeight; rimW = most(H); }
     const front = rimW * (b.front || 0), rimH = rimW / rimAR; pw = rimW * .84;
     const spare = Math.max(0, H - head - rimH - front - 16 - capH - pw * .66 - 40);
     cx = pcx = W / 2; cy = head + rimH / 2 + spare * .15;
@@ -372,6 +377,8 @@ function buildList() {
     a.appendChild(el('h3', { textContent: BOX.fullName }));
     if (BOX.aboutPhoto) a.appendChild(el('img', { src: BOX.aboutPhoto, alt: BOX.fullName }));
     add(a, BOX.about.map(t => el('p', { textContent: t })));
+    const c = a.appendChild(el('p', { className: 'credit' })); // the same line as on the home page
+    $('credit').childNodes.forEach(n => c.appendChild(n.cloneNode(true)));
   }
 }
 function listState() {
